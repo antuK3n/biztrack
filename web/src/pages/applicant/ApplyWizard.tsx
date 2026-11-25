@@ -10353,8 +10353,13 @@ export function ApplyWizard() {
         Wraps on a phone: the title takes the row beside the icon and the
         save status goes under it. In one row at 390px the status and Clear
         All left the title box about eighty pixels, "E2E…" (20 October 2026).
+
+        `pr-12` keeps the row out from under the notification bell, fixed to
+        the canvas's top-right: the title box ran beneath it on a phone and
+        Clear All did on a tablet. Until xl, because at max-w-5xl the row
+        still reaches the bell on a 1024px screen.
       */}
-      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 pr-12 xl:pr-0">
         <ClipboardIcon size={34} className="shrink-0 text-royal" />
         {/*
           Name the filing, not the business: one business can have three
