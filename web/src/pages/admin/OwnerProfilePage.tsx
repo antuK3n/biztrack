@@ -13,6 +13,7 @@ import { BUSINESS_STATUS, genericStatusTone } from '../../lib/status'
 import type { OwnerProfile, OwnerProfileEvent } from '../../lib/types'
 import { useAsync } from '../../lib/useAsync'
 import { STATUS_TONES } from './permitStatusTones'
+import { PIN_CELL, PIN_EDGE, PIN_HEAD, SCROLL_REGION } from './pinnedColumn'
 
 /*
  * ── One owner, on one screen ───────────────────────────────────────────────
@@ -58,28 +59,12 @@ const FILING_TONES: Record<string, ChipTone> = {
 }
 
 /*
- * ── The registers on a narrow screen ──────────────────────────────────────
- *
- * Each table here keeps its columns and scrolls sideways inside its card when
- * the card is narrower than the table (a 360px phone: 328px of card against
- * 620px of filings or payments). Below 1280px the first column — the tracking
- * ID, the payment reference, the certificate — is pinned at the left edge
- * while the rest scrolls, so the row is still named after Status and Amount
- * have been scrolled to. Its right edge is ruled inside the cell, because a
- * collapsed table border scrolls away from a pinned cell. The header tints
- * are the solid equivalents of the rows' own (canvas at 50% and 60% on
- * white), since the pinned cell has columns passing underneath it.
- *
- * From 1280px every one of these tables fits its card, so nothing is pinned
- * and the desktop is drawn exactly as before — including the payment row's
- * hover tint, which a pinned cell's solid white would otherwise cover.
+ * Every register on this page — filings, payments, fees, each business's
+ * permits — scrolls sideways inside its card below 1280px with its first
+ * column (tracking ID, payment reference, certificate) pinned; see
+ * pinnedColumn.ts. A business's permits have a header at 60% canvas rather
+ * than 50%, so its pinned heading takes that tint's solid equivalent.
  */
-const PIN_EDGE = 'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:shadow-[inset_-1px_0_0_var(--color-line)]'
-const PIN_HEAD = `${PIN_EDGE} max-xl:bg-[#e8edf5]`
-const PIN_CELL = `${PIN_EDGE} max-xl:bg-white`
-
-/** The scroll box every register sits in: focusable and named, so a keyboard can scroll it. */
-const SCROLLER = 'overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal'
 
 /*
  * ── The page shows the latest; "View all" opens the rest in a modal ────────
@@ -556,7 +541,7 @@ function BusinessBlock({
           <p className="pl-7 text-sm text-ink-muted">No permit issued yet.</p>
         ) : (
           <div
-            className={`${SCROLLER} rounded-lg border border-line`}
+            className={`${SCROLL_REGION} rounded-lg border border-line`}
             tabIndex={0}
             role="region"
             aria-label={`Permits of ${business.name}, scrolls sideways`}
@@ -1056,7 +1041,7 @@ function PaymentsTable({ payments }: { payments: ProfilePayment[] }) {
   const [openId, setOpenId] = useState<number | null>(null)
 
   return (
-    <div className={SCROLLER} tabIndex={0} role="region" aria-label="Payments, scrolls sideways">
+    <div className={SCROLL_REGION} tabIndex={0} role="region" aria-label="Payments, scrolls sideways">
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
@@ -1318,7 +1303,7 @@ function Table({
   // The first column names the row (a tracking ID in both tables), so it is the one pinned.
   const pin = (i: number, kind: string) => (i === 0 ? kind : '')
   return (
-    <div className={SCROLLER} tabIndex={0} role="region" aria-label={`${label}, scrolls sideways`}>
+    <div className={SCROLL_REGION} tabIndex={0} role="region" aria-label={`${label}, scrolls sideways`}>
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">

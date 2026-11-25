@@ -8,6 +8,7 @@ import { formatCalendarDate, formatMoney } from '../../lib/format'
 import { orRecords, paymentProofs } from '../../lib/resources'
 import { useAsync } from '../../lib/useAsync'
 import type { OrRecord } from '../../lib/types'
+import { PIN_CELL, PIN_HEAD, SCROLL_REGION } from './pinnedColumn'
 
 /*
  * OR Records (thesis panel revisions, matrix item 5): "The OR number, date
@@ -35,17 +36,6 @@ const PAGE_SIZE = 25
 const SEARCH_DEBOUNCE_MS = 300
 
 const SEARCH_LABEL = 'Search OR no., tracking ID or business'
-
-/*
- * Below 1280px the table is wider than its card (56rem against a 328px card
- * on a phone), and it scrolls sideways inside it. The OR No. stays pinned at
- * the left edge while it does, so a reader who has scrolled across to Amount
- * or Business still knows which receipt the row is. The rule down its right
- * edge is drawn inside the cell, since a collapsed table border would scroll
- * away from it. From 1280px the table fits and is left exactly as it was.
- */
-const PIN_HEAD = 'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:bg-[#e8edf5] max-xl:shadow-[inset_-1px_0_0_var(--color-line)]'
-const PIN_CELL = 'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:bg-white max-xl:shadow-[inset_-1px_0_0_var(--color-line)]'
 
 export function OrRecordsPage() {
   const [search, setSearch] = useState('')
@@ -132,13 +122,9 @@ export function OrRecordsPage() {
         />
       ) : (
         <ProtoCard className="overflow-hidden rounded-xl">
-          {/*
-            Focusable and named, like the Permits register: a box that scrolls
-            but cannot be reached by keyboard hides every column past its edge
-            from a reader who does not use a mouse.
-          */}
+          {/* Below 1280px it scrolls sideways with the OR No. pinned; see pinnedColumn.ts. */}
           <div
-            className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal"
+            className={SCROLL_REGION}
             tabIndex={0}
             role="region"
             aria-label="OR records, scrolls sideways"

@@ -16,6 +16,7 @@ import {
   inputCls,
 } from '../../components/ui/Proto'
 import { ArrowLeftIcon, UsersIcon } from '../../components/icons'
+import { PIN_CELL, PIN_HEAD, SCROLL_REGION } from './pinnedColumn'
 
 /*
  * Officer in Charge — the super admin's register of who holds what.
@@ -79,16 +80,6 @@ const HOLDER_OPTIONS = [
   { value: 'unassigned', label: 'Not yet taken' },
   { value: 'assigned', label: 'Taken' },
 ]
-
-/*
- * Below 1280px the table (62rem) is wider than its card and scrolls sideways
- * inside it; the Business column stays pinned at the left edge meanwhile, so
- * the row keeps its name once Office and the officer are scrolled to. The
- * rule down its right edge is drawn inside the cell, since a collapsed table
- * border would scroll away from it. From 1280px the table fits and nothing
- * is pinned.
- */
-const PIN_EDGE = 'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:shadow-[inset_-1px_0_0_var(--color-line)]'
 
 /** The three-part heading of one row, so the table and the dialog agree. */
 function nameOf(row: OicAssignment): string {
@@ -503,9 +494,9 @@ export function OicPage() {
         />
       ) : (
         <ProtoCard>
-          {/* Focusable and named, so a keyboard can scroll it too. */}
+          {/* Below 1280px it scrolls sideways with Business pinned; see pinnedColumn.ts. */}
           <div
-            className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal"
+            className={SCROLL_REGION}
             tabIndex={0}
             role="region"
             aria-label="Assignments, scrolls sideways"
@@ -513,7 +504,7 @@ export function OicPage() {
             <table className="w-full min-w-[62rem] text-left text-sm">
               <thead>
                 <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  <th className={`px-5 py-3 ${PIN_EDGE} max-xl:bg-[#e8edf5]`}>Business</th>
+                  <th className={`px-5 py-3 ${PIN_HEAD}`}>Business</th>
                   <th className="px-5 py-3">Business No.</th>
                   <th className="px-5 py-3">Office</th>
                   <th className="px-5 py-3">Officer in charge</th>
@@ -535,7 +526,7 @@ export function OicPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} className="border-t border-line align-top">
-                    <td className={`px-5 py-3.5 font-semibold text-ink ${PIN_EDGE} max-xl:bg-white`}>{nameOf(row)}</td>
+                    <td className={`px-5 py-3.5 font-semibold text-ink ${PIN_CELL}`}>{nameOf(row)}</td>
                     {/*
                       The BAN, as everywhere else an office reads a filing (3
                       November 2026). One line wherever the table scrolls:

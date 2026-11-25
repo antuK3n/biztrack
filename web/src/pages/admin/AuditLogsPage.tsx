@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, SkeletonList } from '../../components/ui/primit
 import { FilterPills, PageTitle, ProtoCard, StatusChip } from '../../components/ui/Proto'
 import type { ChipTone } from '../../components/ui/Proto'
 import { AuditIcon, ChevronRightIcon } from '../../components/icons'
+import { PIN_CELL, PIN_HEAD, SCROLL_REGION } from './pinnedColumn'
 
 /*
  * Audit logs, restyled to the prototype table language (white ProtoCard,
@@ -254,15 +255,6 @@ function LogDetails({ log }: { log: AuditLog }) {
   )
 }
 
-/*
- * The When column stays pinned at the left edge while the table scrolls
- * sideways (640px to 1280px, where the table is wider than its card), so a
- * row scrolled across to its target still says when it happened. The rule
- * down its right edge is drawn inside the cell, since a collapsed table border
- * would scroll away from it. From 1280px the table fits and nothing is pinned.
- */
-const PIN_EDGE = 'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:shadow-[inset_-1px_0_0_var(--color-line)]'
-
 function LogRow({ log }: { log: AuditLog }) {
   const [open, setOpen] = useState(false)
   const { removed, target, canExpand, detailsLabel } = entryOf(log)
@@ -270,7 +262,7 @@ function LogRow({ log }: { log: AuditLog }) {
   return (
     <>
       <tr className="border-t border-line align-top">
-        <td className={`whitespace-nowrap px-5 py-3.5 text-ink-secondary tnum ${PIN_EDGE} max-xl:bg-white`}>
+        <td className={`whitespace-nowrap px-5 py-3.5 text-ink-secondary tnum ${PIN_CELL}`}>
           {formatDateTime(log.created_at)}
         </td>
         <td className="px-5 py-3.5">
@@ -472,9 +464,13 @@ export function AuditLogsPage() {
       ) : (
         <ProtoCard className="overflow-hidden rounded-xl">
           {wide ? (
-            /* Focusable and named, so a keyboard can scroll it too. */
+            /*
+              From 640px up, the table; below 1280px it scrolls sideways with
+              When pinned, so a row scrolled across to its target still says
+              when it happened (pinnedColumn.ts).
+            */
             <div
-              className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal"
+              className={SCROLL_REGION}
               tabIndex={0}
               role="region"
               aria-label="Audit entries, scrolls sideways"
@@ -482,7 +478,7 @@ export function AuditLogsPage() {
               <table className="w-full min-w-[48rem] text-left text-sm">
                 <thead>
                   <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    <th className={`px-5 py-3 ${PIN_EDGE} max-xl:bg-[#e8edf5]`}>When</th>
+                    <th className={`px-5 py-3 ${PIN_HEAD}`}>When</th>
                     <th className="px-5 py-3">Action</th>
                     <th className="px-5 py-3">User</th>
                     <th className="px-5 py-3">{targetHeading}</th>
