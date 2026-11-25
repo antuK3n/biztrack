@@ -450,9 +450,20 @@ export function NotificationsPage() {
              * The `sr-only` "(unread)" stays. It is now saying the same thing as
              * the visuals rather than standing in for them.
              */
+            /*
+             * ── The date goes under the text on a phone ────────────────────
+             *
+             * Icon, text, date and chevron used to share one row at every
+             * width, with the date never shrinking. At 360px the date and the
+             * icon took everything and the text column was squeezed to
+             * nothing: each notification showed its date and no title and no
+             * message at all. Below sm the date now sits under the message;
+             * from sm up the row is exactly what it was.
+             */
             const row: ReactNode = (
               <div className="flex items-center gap-4 px-5 py-4">
                 <NotificationIcon notification={n} />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
                 <div className="min-w-0 flex-1">
                   <p
                     className={`flex items-center gap-2 truncate text-[15px] ${
@@ -477,6 +488,7 @@ export function NotificationsPage() {
                   </p>
                 </div>
                 <span className="shrink-0 text-sm italic text-ink-muted">{formatDateTime(n.created_at)}</span>
+                </div>
                 <ChevronRightIcon size={18} className="shrink-0 text-ink-secondary" />
               </div>
             )
