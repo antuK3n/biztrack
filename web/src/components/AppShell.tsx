@@ -652,7 +652,23 @@ export function AppShell() {
           * address is verified. If it ever becomes a real gate, block the action
           * that needs it — don't put the nag back on top of every page.
           */}
-        <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-8 lg:px-10 lg:pb-16 print:!max-w-none print:!p-0">
+        {/*
+          ── The foot of the page clears whatever is fixed over it ──────────
+
+          `--shell-pb` is the bottom padding, and the one number the
+          full-height Messages screens subtract from the viewport, so the two
+          can never disagree. Under lg it clears the tab bar; an owner's pages
+          also clear the chat bubble, which floats above the tab bar
+          (bottom-20, 56px tall) and at the old 7rem sat 24px over the last
+          row of every owner page — Pay Online, Download PDF, Reset Password,
+          and the Send button on Messages. At lg the bubble drops to bottom-5
+          and the same reasoning gives 6rem against 4rem.
+        */}
+        <div
+          className={`mx-auto w-full max-w-6xl px-4 pb-(--shell-pb) pt-8 lg:px-10 print:!max-w-none print:!p-0 ${
+            isOwner ? '[--shell-pb:9rem] lg:[--shell-pb:6rem]' : '[--shell-pb:7rem] lg:[--shell-pb:4rem]'
+          }`}
+        >
           {/*
             The one notice that does sit over every page [Login 6], and it earns
             the place item 99 took from the verification banner: it is true

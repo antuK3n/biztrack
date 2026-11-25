@@ -87,8 +87,8 @@ export function StaffMessagesPage() {
      * does [client, 28 September 2026].
      *
      * The height is taken from the viewport rather than from the content:
-     * `100dvh` less the shell's own padding (`pt-8` plus `pb-28` on a phone,
-     * `lg:pb-16` on a desktop). `dvh` rather than `vh` because a phone's
+     * `100dvh` less the shell's own padding: `pt-8` and `--shell-pb`, which
+     * AppShell sets per width and per role. `dvh` rather than `vh` because a phone's
      * address bar shrinks and grows as you scroll, and `vh` measures the tall
      * state — which puts the composer under the browser's own furniture.
      *
@@ -97,7 +97,7 @@ export function StaffMessagesPage() {
      * the whole transcript and the page scrolls after all. It is the single
      * thing most often missing when a layout like this "nearly" works.
      */
-    <div className="flex h-[calc(100dvh-9rem)] flex-col overflow-hidden lg:h-[calc(100dvh-6rem)]">
+    <div className="flex h-[calc(100dvh-2rem-var(--shell-pb))] flex-col overflow-hidden">
       <PageTitle
         right={
           <input

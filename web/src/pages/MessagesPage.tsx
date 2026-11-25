@@ -1385,8 +1385,9 @@ export function MessagesPage() {
      * inside it do.
      *
      * The height is taken from the viewport rather than from the content:
-     * `100dvh` less the shell's own padding (`pt-8` plus `pb-28` on a phone,
-     * `lg:pb-16` on a desktop). `dvh` and not `vh`, because a phone's address
+     * `100dvh` less the shell's own padding: `pt-8` and `--shell-pb`, which
+     * AppShell sets per width and per role (an owner's also clears the chat
+     * bubble). `dvh` and not `vh`, because a phone's address
      * bar shrinks and grows as you scroll and `vh` measures the tall state -
      * which puts the composer under the browser's own furniture.
      *
@@ -1396,7 +1397,7 @@ export function MessagesPage() {
      * on a 390px screen. The `truncate` on the titles only ever took effect
      * once the column was told it may be narrower than they are.
      */
-    <div className="flex h-[calc(100dvh-9rem)] flex-col overflow-hidden lg:h-[calc(100dvh-6rem)]">
+    <div className="flex h-[calc(100dvh-2rem-var(--shell-pb))] flex-col overflow-hidden">
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         {list}
         {pane}
