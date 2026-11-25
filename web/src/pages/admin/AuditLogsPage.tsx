@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { admin, paymentProofs, showBlob } from '../../lib/resources'
 import type { AuditLogFilters } from '../../lib/resources'
 import { toApiError } from '../../lib/api'
@@ -208,11 +208,10 @@ function Receipt({ receipt }: { receipt: AuditReceipt }) {
   )
 }
 
-function LogRow({ log }: { log: AuditLog }) {
-  const [open, setOpen] = useState(false)
+/** What a row and a phone card both read off one entry. */
+function entryOf(log: AuditLog) {
   const removed = log.snapshot !== null && typeof log.snapshot === 'object'
   const receipts = log.receipts ?? []
-  const canExpand = hasChanges(log.changes) || removed || receipts.length > 0
   /*
    * Some rows are about nothing in the register — a KwikPay callback refused
    * for its signature, a gateway switched — and carry no subject. They read
@@ -222,10 +221,58 @@ function LogRow({ log }: { log: AuditLog }) {
   const target =
     log.auditable_type !== null ? `${shortType(log.auditable_type)} #${log.auditable_id}` : null
 
+  return {
+    removed,
+    receipts,
+    target,
+    canExpand: hasChanges(log.changes) || removed || receipts.length > 0,
+    detailsLabel: `${removed ? 'Removed record' : 'Details'} for ${actionLabel(log.action)}${target !== null ? ` on ${target}` : ''}`,
+  }
+}
+
+/** The opened part of an entry: the changes, any receipts, the removed record. */
+function LogDetails({ log }: { log: AuditLog }) {
+  const { removed, receipts } = entryOf(log)
+
+  return (
+    <>
+      {hasChanges(log.changes) && (
+        <pre className="tnum overflow-x-auto rounded-md border border-line bg-white p-3 text-xs text-ink-secondary">
+          {JSON.stringify(log.changes, null, 2)}
+        </pre>
+      )}
+      {/* Mounted only while open, so the pictures are fetched only then (see Receipt). */}
+      {receipts.length > 0 && (
+        <ul className="flex flex-wrap items-start gap-4">
+          {receipts.map((receipt) => (
+            <Receipt key={receipt.id} receipt={receipt} />
+          ))}
+        </ul>
+      )}
+      {removed && <SnapshotView snapshot={log.snapshot as Record<string, unknown>} />}
+    </>
+  )
+}
+
+/*
+ * The When column stays pinned at the left edge while the table scrolls
+ * sideways (640px to 1280px, where the table is wider than its card), so a
+ * row scrolled across to its target still says when it happened. The rule
+ * down its right edge is drawn inside the cell, since a collapsed table border
+ * would scroll away from it. From 1280px the table fits and nothing is pinned.
+ */
+const PIN_EDGE = 'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:shadow-[inset_-1px_0_0_var(--color-line)]'
+
+function LogRow({ log }: { log: AuditLog }) {
+  const [open, setOpen] = useState(false)
+  const { removed, target, canExpand, detailsLabel } = entryOf(log)
+
   return (
     <>
       <tr className="border-t border-line align-top">
-        <td className="whitespace-nowrap px-5 py-3.5 text-ink-secondary tnum">{formatDateTime(log.created_at)}</td>
+        <td className={`whitespace-nowrap px-5 py-3.5 text-ink-secondary tnum ${PIN_EDGE} max-xl:bg-white`}>
+          {formatDateTime(log.created_at)}
+        </td>
         <td className="px-5 py-3.5">
           <StatusChip tone={actionTone(log.action)} className="tnum">
             {actionLabel(log.action)}
@@ -249,7 +296,7 @@ function LogRow({ log }: { log: AuditLog }) {
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
-              aria-label={`${removed ? 'Removed record' : 'Details'} for ${actionLabel(log.action)}${target !== null ? ` on ${target}` : ''}`}
+              aria-label={detailsLabel}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-royal transition-colors duration-150 hover:bg-royal-tint"
             >
               {removed ? 'View record' : 'Details'}
@@ -263,24 +310,89 @@ function LogRow({ log }: { log: AuditLog }) {
       {open && canExpand && (
         <tr className="border-t border-line bg-canvas/40">
           <td colSpan={5} className="space-y-3 px-5 py-3">
-            {hasChanges(log.changes) && (
-              <pre className="tnum overflow-x-auto rounded-md border border-line bg-white p-3 text-xs text-ink-secondary">
-                {JSON.stringify(log.changes, null, 2)}
-              </pre>
-            )}
-            {/* Mounted only while open, so the pictures are fetched only then (see Receipt). */}
-            {receipts.length > 0 && (
-              <ul className="flex flex-wrap items-start gap-4">
-                {receipts.map((receipt) => (
-                  <Receipt key={receipt.id} receipt={receipt} />
-                ))}
-              </ul>
-            )}
-            {removed && <SnapshotView snapshot={log.snapshot as Record<string, unknown>} />}
+            <LogDetails log={log} />
           </td>
         </tr>
       )}
     </>
+  )
+}
+
+/*
+ * ── Below 640px, one entry per card ──────────────────────────────────────
+ *
+ * On a phone the table showed When and half an Action chip; everything that
+ * says what happened — who, to what — was off the card's right edge, and no
+ * column names an entry well enough to pin while the rest scrolls (When alone
+ * is 245px of a 328px card). An entry is four short facts and a toggle, so it
+ * is stacked instead: the action first, then When, User and Target under the
+ * table's own headings. Details opens beneath it as it does beneath a row.
+ *
+ * One rendering is mounted, never both (see `useWideScreen`).
+ */
+function LogCard({ log, targetHeading }: { log: AuditLog; targetHeading: string }) {
+  const [open, setOpen] = useState(false)
+  const { removed, target, canExpand, detailsLabel } = entryOf(log)
+
+  return (
+    <li className="border-t border-line px-4 py-3.5 first:border-t-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <StatusChip tone={actionTone(log.action)} className="tnum">
+            {actionLabel(log.action)}
+          </StatusChip>
+          {removed && <span className="ml-2 text-xs font-semibold text-ink-secondary">Removed</span>}
+        </div>
+        {canExpand && (
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-label={detailsLabel}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-royal transition-colors duration-150 hover:bg-royal-tint"
+          >
+            {removed ? 'View record' : 'Details'}
+            <ChevronRightIcon size={15} className={`transition-transform duration-150 ${open ? 'rotate-90' : ''}`} />
+          </button>
+        )}
+      </div>
+      <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-[11px] font-semibold uppercase leading-5 tracking-wider text-ink-muted">When</dt>
+        <dd className="tnum text-ink-secondary">{formatDateTime(log.created_at)}</dd>
+        <dt className="text-[11px] font-semibold uppercase leading-5 tracking-wider text-ink-muted">User</dt>
+        <dd className="font-medium text-ink">{log.user?.name ?? <span className="text-ink-muted">Not recorded</span>}</dd>
+        <dt className="text-[11px] font-semibold uppercase leading-5 tracking-wider text-ink-muted">{targetHeading}</dt>
+        <dd className="break-words text-ink-secondary">{target ?? '—'}</dd>
+      </dl>
+      {open && canExpand && (
+        <div className="mt-3 space-y-3 rounded-md bg-canvas/40 p-3">
+          <LogDetails log={log} />
+        </div>
+      )}
+    </li>
+  )
+}
+
+/*
+ * Phone width or not, answered once, at Tailwind's `sm` (640px) — the same
+ * edge and the same hook as Manage Applications' table and cards
+ * (QueuePage's `useWideScreen`). Only one of the two renderings is mounted:
+ * hidden with CSS, both would be in the DOM, every Details button twice.
+ */
+const WIDE_QUERY = '(min-width: 640px)'
+
+function subscribeWide(onChange: () => void) {
+  const media = window.matchMedia(WIDE_QUERY)
+  media.addEventListener('change', onChange)
+
+  return () => media.removeEventListener('change', onChange)
+}
+
+function useWideScreen(): boolean {
+  return useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => true,
   )
 }
 
@@ -310,6 +422,14 @@ export function AuditLogsPage() {
 
   const logs = data?.data ?? []
   const lastPage = data?.lastPage ?? 1
+  const wide = useWideScreen()
+  /*
+    Under the downloads filter the Target column holds the record each file
+    was served from (PaymentProof #3, Permit #198), so it is headed for that.
+    The cells are the same under every filter; only the heading changes, and
+    every other filter keeps "Target".
+  */
+  const targetHeading = scope === 'downloads' ? 'Downloaded file' : 'Target'
 
   return (
     <div>
@@ -351,31 +471,38 @@ export function AuditLogsPage() {
         )
       ) : (
         <ProtoCard className="overflow-hidden rounded-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[48rem] text-left text-sm">
-              <thead>
-                <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  <th className="px-5 py-3">When</th>
-                  <th className="px-5 py-3">Action</th>
-                  <th className="px-5 py-3">User</th>
-                  {/*
-                    Under the downloads filter this column holds the record each
-                    file was served from (PaymentProof #3, Permit #198), so it is
-                    headed for that. The cells are the same under every filter;
-                    only the heading changes, and every other filter keeps
-                    "Target".
-                  */}
-                  <th className="px-5 py-3">{scope === 'downloads' ? 'Downloaded file' : 'Target'}</th>
-                  <th className="px-5 py-3 text-right">Changes</th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((log) => (
-                  <LogRow key={log.id} log={log} />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {wide ? (
+            /* Focusable and named, so a keyboard can scroll it too. */
+            <div
+              className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal"
+              tabIndex={0}
+              role="region"
+              aria-label="Audit entries, scrolls sideways"
+            >
+              <table className="w-full min-w-[48rem] text-left text-sm">
+                <thead>
+                  <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <th className={`px-5 py-3 ${PIN_EDGE} max-xl:bg-[#e8edf5]`}>When</th>
+                    <th className="px-5 py-3">Action</th>
+                    <th className="px-5 py-3">User</th>
+                    <th className="px-5 py-3">{targetHeading}</th>
+                    <th className="px-5 py-3 text-right">Changes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {logs.map((log) => (
+                    <LogRow key={log.id} log={log} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <ul aria-label="Audit entries">
+              {logs.map((log) => (
+                <LogCard key={log.id} log={log} targetHeading={targetHeading} />
+              ))}
+            </ul>
+          )}
 
           <div className="flex items-center justify-between border-t border-line px-5 py-3.5">
             <p className="text-sm text-ink-muted">
