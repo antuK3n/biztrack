@@ -114,7 +114,13 @@ export function OwnerDirectoryPage() {
         />
       ) : (
         <ProtoCard className="overflow-hidden rounded-xl">
-          <div className="overflow-x-auto">
+          {/*
+            `relative` so this box, and not the page, contains the header's
+            sr-only "Open": that span is absolutely positioned, and with no
+            positioned ancestor its box escaped the scroll and widened the
+            whole page by the table's overflow (839px at 360px wide).
+          */}
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[52rem] text-left text-sm">
               <thead>
                 <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
