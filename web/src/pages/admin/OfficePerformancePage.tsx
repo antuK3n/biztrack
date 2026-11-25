@@ -134,6 +134,16 @@ function Days({ value }: { value: number | null }) {
   return <span className="tnum">{value.toFixed(1)}</span>
 }
 
+/*
+ * The Office column, pinned at the left edge below 1280px while the figures
+ * scroll sideways under it, so a reader scrolled across to "Past allowance
+ * alone" still knows whose figure it is. The rule down its right edge is drawn
+ * inside the cell, since a collapsed table border would scroll away from it.
+ * From 1280px the table fits its card and nothing is pinned.
+ */
+const PIN_OFFICE =
+  'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:bg-white max-xl:shadow-[inset_-1px_0_0_var(--color-line)]'
+
 /**
  * One office's row.
  *
@@ -157,7 +167,7 @@ function OfficeRow({ office }: { office: OfficePerformanceRow }) {
 
   return (
     <tr className="border-b border-line/60 last:border-0 align-top">
-      <th scope="row" className="px-4 py-3 text-left font-normal">
+      <th scope="row" className={`px-4 py-3 text-left font-normal ${PIN_OFFICE}`}>
         <span className="block whitespace-nowrap text-[14px] font-bold text-ink">{office.code}</span>
         <span className="block text-[11px] leading-snug text-ink-muted">{office.name}</span>
       </th>
@@ -258,7 +268,13 @@ function OfficeTable({ offices }: { offices: OfficePerformanceRow[] }) {
        * would wrap into unreadable stacks. The card, and therefore the page,
        * stays the width of the screen.
        */}
-      <div className="overflow-x-auto">
+      {/* Focusable and named, so a keyboard can scroll it too. */}
+      <div
+        className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal"
+        tabIndex={0}
+        role="region"
+        aria-label="Offices compared, scrolls sideways"
+      >
         <table className="w-full min-w-[46rem] text-left">
           <caption className="sr-only">
             Each office&rsquo;s finished reviews, open caseload, working days held and holds that
@@ -266,7 +282,8 @@ function OfficeTable({ offices }: { offices: OfficePerformanceRow[] }) {
           </caption>
           <thead>
             <tr className="border-b border-line text-[10px] uppercase tracking-wide text-ink-muted">
-              <th scope="col" className="px-4 py-2.5 font-semibold">
+              {/* Narrower on a phone: the name wraps, and the figures get the width. */}
+              <th scope="col" className={`px-4 py-2.5 font-semibold max-sm:w-[8.5rem] ${PIN_OFFICE}`}>
                 Office
               </th>
               <th scope="col" className="px-4 py-2.5 text-right font-semibold">
