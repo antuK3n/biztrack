@@ -82,12 +82,12 @@ export function FsicSheet({
   return (
     <div className="text-ink">
       {/* Head: the City's seal, the Bureau's letterhead centred, the QR opposite. */}
-      <header className="grid grid-cols-[auto_1fr_auto] items-start gap-3 sm:gap-5">
-        <img src="/malabon-seal.png" alt="" aria-hidden="true" width={64} height={65} className="h-14 w-auto sm:h-16" />
-        <div className="text-center text-[11px] leading-snug sm:text-xs">
+      <header className="grid grid-cols-[auto_1fr_auto] items-start gap-5">
+        <img src="/malabon-seal.png" alt="" aria-hidden="true" width={64} height={65} className="h-16 w-auto" />
+        <div className="text-center text-xs leading-snug">
           <p>Republic of the Philippines</p>
           <p className="font-bold">Department of the Interior and Local Government</p>
-          <p className={`text-sm font-bold uppercase tracking-wide sm:text-base ${BFP_BLUE}`}>
+          <p className={`text-base font-bold uppercase tracking-wide ${BFP_BLUE}`}>
             {lh.agency ?? 'Bureau of Fire Protection'}
           </p>
           {(['region', 'district', 'station', 'address', 'contact'] as const).map(
@@ -112,7 +112,7 @@ export function FsicSheet({
         </div>
       </div>
 
-      <h1 className={`mt-4 text-balance text-center text-xl font-bold uppercase tracking-wide sm:text-2xl ${BFP_BLUE}`}>
+      <h1 className={`mt-4 text-balance text-center text-2xl font-bold uppercase tracking-wide ${BFP_BLUE}`}>
         Fire Safety Inspection Certificate
       </h1>
       {cert.status_label && cert.status_label !== 'Active' && (
@@ -144,7 +144,7 @@ export function FsicSheet({
         </p>
         <Fill caption="(Name of Establishment)">{cert.business_name ?? 'Business removed from register'}</Fill>
 
-        <div className="grid items-start gap-x-3 gap-y-1 sm:grid-cols-[auto_1fr_auto]">
+        <div className="grid grid-cols-[auto_1fr_auto] items-start gap-x-3 gap-y-1">
           <span className="pt-0.5">owned and managed by</span>
           <Fill caption="(Name of Owner/Representative)">{cert.owner_name || ' '}</Fill>
           <span className="pt-0.5">with postal address at</span>
@@ -157,11 +157,11 @@ export function FsicSheet({
           Philippines of 2008 and its Revised Implementing Rules and Regulations.
         </p>
 
-        <div className="grid items-end gap-x-3 gap-y-1 sm:grid-cols-[auto_1fr]">
-          <span className="sm:pl-12">This certification is valid for</span>
+        <div className="grid grid-cols-[auto_1fr] items-end gap-x-3 gap-y-1">
+          <span className="pl-12">This certification is valid for</span>
           <Fill>{cert.fsic_valid_for ?? 'Issuance of FSIC'}</Fill>
         </div>
-        <div className="grid items-start gap-x-3 gap-y-1 sm:grid-cols-[1fr_auto_11rem]">
+        <div className="grid grid-cols-[1fr_auto_11rem] items-start gap-x-3 gap-y-1">
           <div>
             <p className="min-h-[1.4rem] border-b border-ink px-1 text-xs">
               {[cert.business_name, cert.fsic_description].filter(Boolean).join(' ') || ' '}
@@ -179,7 +179,7 @@ export function FsicSheet({
       </div>
 
       {/* Fees bottom-left, the two signatures bottom-right, as the form sets them. */}
-      <div className="mt-6 grid gap-6 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-2 gap-6">
         <div className="text-[13px]">
           <p className="font-bold">Fire Code Fees:</p>
           <dl className="mt-1 space-y-1">
@@ -227,8 +227,8 @@ export function FsicSheet({
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <span className="border border-ink px-2 py-0.5 text-[11px] font-bold italic">Applicant/Owner&rsquo;s Copy</span>
-        <span className="text-sm font-bold sm:text-base">&ldquo;FIRE SAFETY IS OUR MAIN CONCERN&rdquo;</span>
-        <span className="hidden w-28 sm:block" />
+        <span className="text-base font-bold">&ldquo;FIRE SAFETY IS OUR MAIN CONCERN&rdquo;</span>
+        <span className="w-28" />
       </div>
     </div>
   )

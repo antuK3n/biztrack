@@ -29,11 +29,11 @@ export interface ZoningCertificate {
 
 function Line({ label, value, big = false }: { label: string; value: string; big?: boolean }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-2 gap-y-0.5 sm:flex-nowrap">
+    <div className="flex items-end gap-x-2 gap-y-0.5">
       <span className="shrink-0 text-[13px]">{label}</span>
       <span
-        className={`min-h-[1.4rem] w-full flex-1 border-b border-ink px-1.5 font-serif font-bold uppercase sm:w-auto ${
-          big ? 'text-base sm:text-lg' : 'text-[13px]'
+        className={`min-h-[1.4rem] flex-1 border-b border-ink px-1.5 font-serif font-bold uppercase ${
+          big ? 'text-lg' : 'text-[13px]'
         }`}
       >
         {value || ' '}
@@ -72,12 +72,12 @@ export function ZoningSheet({
       />
 
       <div className="relative">
-        <header className="grid grid-cols-[auto_1fr_auto] items-start gap-3 sm:gap-5">
-          <img src="/malabon-seal.png" alt="" aria-hidden="true" width={72} height={73} className="h-14 w-auto sm:h-[4.5rem]" />
-          <div className="pt-2 text-center font-serif leading-snug sm:pt-3">
-            <p className="text-xs sm:text-sm">{lh.republic ?? 'Republic of the Philippines'}</p>
-            <p className="text-sm font-bold uppercase sm:text-base">{lh.city ?? 'City of Malabon'}</p>
-            <p className="text-xs font-bold uppercase sm:text-sm">{lh.office ?? 'City Planning & Development Office'}</p>
+        <header className="grid grid-cols-[auto_1fr_auto] items-start gap-5">
+          <img src="/malabon-seal.png" alt="" aria-hidden="true" width={72} height={73} className="h-[4.5rem] w-auto" />
+          <div className="pt-3 text-center font-serif leading-snug">
+            <p className="text-sm">{lh.republic ?? 'Republic of the Philippines'}</p>
+            <p className="text-base font-bold uppercase">{lh.city ?? 'City of Malabon'}</p>
+            <p className="text-sm font-bold uppercase">{lh.office ?? 'City Planning & Development Office'}</p>
           </div>
           <div className="flex flex-col items-center gap-1">
             <QRCodeSVG value={verifyUrl} size={80} level="M" />
@@ -85,7 +85,7 @@ export function ZoningSheet({
           </div>
         </header>
 
-        <h1 className="mt-7 text-center font-serif text-2xl font-bold underline underline-offset-4 sm:text-[1.7rem]">
+        <h1 className="mt-7 text-center font-serif text-[1.7rem] font-bold leading-[2.125rem] underline underline-offset-4">
           ZONING CLEARANCE
         </h1>
         <p className="mt-0.5 text-center font-serif text-sm font-bold">(For Business Permit)</p>
@@ -93,15 +93,15 @@ export function ZoningSheet({
           <p className="mt-1 text-center text-sm font-bold uppercase tracking-wide text-s-red">{cert.status_label}</p>
         )}
 
-        <div className="mt-6 space-y-3 border-[1.5px] border-ink px-4 py-5 sm:px-6">
+        <div className="mt-6 space-y-3 border-[1.5px] border-ink px-6 py-5">
           <Line label="BUSINESS NAME:" value={cert.business_name ?? 'Business removed from register'} big />
           <Line label="TYPE OF ESTABLISHMENT:" value={cert.line_of_business ?? ''} />
           <Line label="ADDRESS:" value={address} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3">
             <Line label="ZONING PERMIT NO.:" value={cert.permit_number} />
             <Line label="DATE ISSUED:" value={formatDate(validFrom) ?? ''} />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3">
             <Line label="VALID UNTIL:" value={formatDate(validUntil) ?? ''} />
             <Line label="BUSINESS ACCOUNT NO.:" value={cert.ban ?? ''} />
           </div>
@@ -110,8 +110,8 @@ export function ZoningSheet({
           </p>
         </div>
 
-        <p className="ml-0 mt-7 text-[13px] font-bold sm:ml-6">CONDITIONS:</p>
-        <ul className="ml-2 mt-2 space-y-1.5 text-[13px] leading-snug sm:ml-11 sm:mr-6">
+        <p className="ml-6 mt-7 text-[13px] font-bold">CONDITIONS:</p>
+        <ul className="ml-11 mr-6 mt-2 space-y-1.5 text-[13px] leading-snug">
           {[
             'All conditions stipulated herein form part of this clearance and are subject to monitoring;',
             'No activity other than applied for shall be conducted within the project site;',
@@ -125,7 +125,7 @@ export function ZoningSheet({
           ))}
         </ul>
 
-        <div className="mx-auto mt-16 max-w-md text-center sm:mt-20">
+        <div className="mx-auto mt-20 max-w-md text-center">
           <p className={`font-serif text-sm font-bold uppercase ${administrator.name ? '' : 'invisible'}`}>
             {administrator.name || '.'}
           </p>
@@ -133,7 +133,7 @@ export function ZoningSheet({
           <p className="mt-1 font-serif text-xs font-bold">{administrator.role}</p>
         </div>
 
-        <p className="mt-16 text-center font-serif text-sm sm:mt-20">(This must be displayed within public view)</p>
+        <p className="mt-20 text-center font-serif text-sm">(This must be displayed within public view)</p>
       </div>
     </div>
   )

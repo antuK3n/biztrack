@@ -44,7 +44,7 @@ function Fill({ children, caption, wide = false }: { children: string; caption?:
 
 function Row({ label, italic = false, children }: { label: string; italic?: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-3 gap-y-1 sm:flex-nowrap">
+    <div className="flex items-end gap-x-3 gap-y-1">
       <span className={`shrink-0 pb-0.5 text-[13px] ${italic ? 'italic' : ''}`}>{label}</span>
       {children}
     </div>
@@ -69,12 +69,12 @@ export function SanitarySheet({
 
   return (
     <div className="text-ink">
-      <header className="grid grid-cols-[auto_1fr_auto] items-start gap-3 sm:gap-5">
-        <img src="/malabon-seal.png" alt="" aria-hidden="true" width={80} height={81} className="h-16 w-auto sm:h-20" />
-        <div className="pt-1 text-center sm:pt-2">
-          <p className="text-xs font-bold uppercase sm:text-sm">{lh.republic ?? 'Republic of the Philippines'}</p>
-          <p className="text-xs font-bold uppercase sm:text-sm">{lh.city ?? 'City of Malabon'}</p>
-          <p className="mt-1 font-serif text-base uppercase sm:text-lg">{lh.office ?? 'City Health Office'}</p>
+      <header className="grid grid-cols-[auto_1fr_auto] items-start gap-5">
+        <img src="/malabon-seal.png" alt="" aria-hidden="true" width={80} height={81} className="h-20 w-auto" />
+        <div className="pt-2 text-center">
+          <p className="text-sm font-bold uppercase">{lh.republic ?? 'Republic of the Philippines'}</p>
+          <p className="text-sm font-bold uppercase">{lh.city ?? 'City of Malabon'}</p>
+          <p className="mt-1 font-serif text-lg uppercase">{lh.office ?? 'City Health Office'}</p>
         </div>
         <div className="flex flex-col items-center gap-1">
           <QRCodeSVG value={verifyUrl} size={80} level="M" />
@@ -82,7 +82,7 @@ export function SanitarySheet({
         </div>
       </header>
 
-      <h1 className="mt-7 text-balance text-center text-2xl font-bold tracking-wide sm:text-[2rem]">
+      <h1 className="mt-7 text-balance text-center text-[2rem] font-bold leading-[2.125rem] tracking-wide">
         SANITARY PERMIT TO OPERATE
       </h1>
       {cert.status_label && cert.status_label !== 'Active' && (
@@ -102,7 +102,7 @@ export function SanitarySheet({
         <Row label="ADDRESS" italic>
           <Fill>{address}</Fill>
         </Row>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-5">
           <Row label="Sanitary Permit No.">
             <Fill>{cert.permit_number}</Fill>
           </Row>
@@ -110,7 +110,7 @@ export function SanitarySheet({
             <Fill>{formatDate(validFrom) ?? ''}</Fill>
           </Row>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-5">
           <Row label="Date of Expiration">
             <Fill>{formatDate(validUntil) ?? ''}</Fill>
           </Row>
@@ -131,9 +131,9 @@ export function SanitarySheet({
         {cert.signatories.map((s, i) => (
           <div
             key={s.role}
-            className={`flex flex-wrap items-end gap-x-3 gap-y-1 sm:flex-nowrap ${i === 0 ? 'sm:pl-16' : 'sm:pl-36'}`}
+            className={`flex items-end gap-x-3 gap-y-1 ${i === 0 ? 'pl-16' : 'pl-36'}`}
           >
-            <span className="w-full shrink-0 whitespace-nowrap pb-5 text-[13px] italic sm:w-44 sm:text-right">{s.action}</span>
+            <span className="w-44 shrink-0 whitespace-nowrap pb-5 text-right text-[13px] italic">{s.action}</span>
             <div className="w-full max-w-xs text-center">
               <p className={`font-serif text-sm font-bold uppercase ${s.name ? '' : 'invisible'}`}>{s.name || '.'}</p>
               <div className="border-b border-ink" />

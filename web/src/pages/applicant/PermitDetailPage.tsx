@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { DownloadIcon, PrintIcon, XIcon } from '../../components/icons'
@@ -140,8 +140,8 @@ function PaperField({
   if (stacked) {
     return (
       <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-ink sm:text-xs">{label}</p>
-        <p className="mt-1 min-h-[2rem] truncate border border-ink/70 px-2.5 py-1.5 text-sm font-bold text-ink sm:text-base">
+        <p className="text-xs font-bold uppercase tracking-wide text-ink">{label}</p>
+        <p className="mt-1 min-h-[2rem] truncate border border-ink/70 px-2.5 py-1.5 text-base font-bold text-ink">
           {value || ' '}
         </p>
       </div>
@@ -150,10 +150,8 @@ function PaperField({
 
   return (
     <div className="flex items-center gap-3">
-      <p className="w-32 shrink-0 text-[11px] font-bold uppercase tracking-wide text-ink sm:w-44 sm:text-[13px]">
-        {label}
-      </p>
-      <p className="min-h-[2.1rem] min-w-0 flex-1 truncate border border-ink/70 px-3 py-1.5 text-sm font-bold text-ink sm:text-base">
+      <p className="w-44 shrink-0 text-[13px] font-bold uppercase tracking-wide text-ink">{label}</p>
+      <p className="min-h-[2.1rem] min-w-0 flex-1 truncate border border-ink/70 px-3 py-1.5 text-base font-bold text-ink">
         {value || ' '}
       </p>
     </div>
@@ -201,11 +199,11 @@ function CertField({
    *    started at a different x: 487px, 484px, 462px, 502px. A government
    *    form has one left edge for its values, and this had five.
    *
-   * One fixed label column fixes both. Below `sm` the label sits on its own
-   * line above the value, which is what gives the box the whole width back.
+   * One fixed label column fixes both. It holds at every width now: a phone
+   * gets this same sheet scaled down (ScaledSheet), not a stacked one.
    */
   return (
-    <div className="grid grid-cols-1 items-baseline gap-x-3 gap-y-0.5 sm:grid-cols-[10.5rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-[10.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5">
       <span className="text-[11px] font-bold uppercase leading-snug tracking-wide text-ink-secondary">
         {label}
       </span>
@@ -219,6 +217,81 @@ function CertField({
       ) : (
         <span className={`${box} ${tone}`}>{text}</span>
       )}
+    </div>
+  )
+}
+
+/**
+ * ── A narrow screen shows the same sheet, smaller ─────────────────────────────
+ *
+ * The certificate is laid out at the width a desktop gives it — `paperWidth`,
+ * the page's own `max-w-5xl` or `max-w-3xl` — and on anything narrower it is
+ * scaled down as a whole, the way a PDF viewer fits a page to a phone, rather
+ * than reflowed.
+ *
+ * It used to reflow. Below `sm` the seal block and the QR stacked, the
+ * Business Account and Mayor's Permit Number boxes were hidden, the signatures
+ * went one under the other and the clearances' two-up rows went to one. That
+ * made a phone's copy a different document from the paper, and it still did
+ * not fit: the Mayor's Permit's ruled rows came out 432px wide in a 328px card
+ * at 360, and the Occupancy spread 398px, both cut off at the card's edge. A
+ * legal form whose boxes move depending on the screen cannot be held up beside
+ * the paper it copies, so the sheets now have one layout and this scales it.
+ * The small print needs a pinch to read on a phone, exactly as the downloaded
+ * PDF does; the bar above the sheet keeps the type and number full size.
+ *
+ * Print and the PDF are untouched. The width, transform and height set here are
+ * inline and screen-only — the `print:` overrides below put the sheet back to
+ * its own width at the paper's — and the download is the server's blade.
+ *
+ * `transform` rather than `zoom` because every browser this runs in supports
+ * it; a transform does not shrink the box it occupies, so the outer box takes
+ * the scaled height explicitly. If the sheets ever get a phone layout of their
+ * own again, this goes: delete the wrapper and the sheet sits in the card as
+ * before.
+ */
+function ScaledSheet({
+  paperWidth,
+  className,
+  children,
+}: {
+  paperWidth: number
+  /** The document's own classes; they go on the <article> this renders. */
+  className: string
+  children: ReactNode
+}) {
+  const outerRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLElement>(null)
+  const [fit, setFit] = useState<{ scale: number; height: number } | null>(null)
+
+  useLayoutEffect(() => {
+    const outer = outerRef.current
+    const inner = innerRef.current
+    if (!outer || !inner) return
+    const measure = () => {
+      const scale = outer.clientWidth / paperWidth
+      const next = scale < 1 ? { scale, height: Math.ceil(inner.offsetHeight * scale) } : null
+      // The outer box's new height wakes the observer again; an unchanged fit stops there.
+      setFit((prev) => (prev && next && prev.scale === next.scale && prev.height === next.height ? prev : next))
+    }
+    measure()
+    // The card's width (rotation, a zoom change) and the sheet's own height
+    // (the seal and the fonts arriving) both change the fit.
+    const observer = new ResizeObserver(measure)
+    observer.observe(outer)
+    observer.observe(inner)
+    return () => observer.disconnect()
+  }, [paperWidth])
+
+  return (
+    <div ref={outerRef} style={fit ? { height: fit.height } : undefined} className="print:!h-auto">
+      <article
+        ref={innerRef}
+        style={fit ? { width: paperWidth, transform: `scale(${fit.scale})`, transformOrigin: 'top left' } : undefined}
+        className={`${className} print:!w-auto print:!transform-none`}
+      >
+        {children}
+      </article>
     </div>
   )
 }
@@ -323,6 +396,8 @@ export function PermitDetailPage() {
    * print a duplicate line. `?? []` is the loading state, not a fallback.
    */
   const signatories = cert?.signatories ?? []
+  // The three sheets set on the City's landscape pad; the clearances are portrait (below).
+  const landscape = Boolean(cert?.is_business_permit || cert?.is_cenro_certificate || cert?.is_occupancy)
 
   return (
     /*
@@ -336,8 +411,11 @@ export function PermitDetailPage() {
       The clearances keep the narrower sheet. They are portrait documents with
       a single column of fields, and widening them would only stretch ten rows
       of label-and-value across a screen.
+
+      These two widths are also the paper widths ScaledSheet lays each sheet
+      out at before fitting it to a narrower screen.
     */
-    <div className={`mx-auto ${cert?.is_business_permit || cert?.is_cenro_certificate || cert?.is_occupancy ? 'max-w-5xl' : 'max-w-3xl'}`}>
+    <div className={`mx-auto ${landscape ? 'max-w-5xl' : 'max-w-3xl'}`}>
       {/*
         Print the same paper the download is on: US Letter, landscape.
 
@@ -346,7 +424,7 @@ export function PermitDetailPage() {
         differently shaped certificates of the same permit. `@page` cannot be
         set from a class, which is why it is a tag rather than a utility.
       */}
-      {(cert?.is_business_permit || cert?.is_cenro_certificate || cert?.is_occupancy) && (
+      {landscape && (
         <style>{'@media print { @page { size: letter landscape; margin: 0.4in; } }'}</style>
       )}
       {/* The FSIC is a portrait Letter sheet, as the download is. */}
@@ -399,15 +477,16 @@ export function PermitDetailPage() {
         )}
 
         {/* The permit "document" */}
-        <article
-          className={`border-[6px] border-white bg-white px-3 py-5 sm:py-7 print:border-0 print:p-0 ${
-            cert?.is_occupancy ? 'sm:px-3' : 'sm:px-10'
+        <ScaledSheet
+          paperWidth={landscape ? 1024 : 768}
+          className={`border-[6px] border-white bg-white py-7 print:border-0 print:p-0 ${
+            cert?.is_occupancy ? 'px-3' : 'px-10'
           }`}
         >
           {cert?.is_occupancy ? (
             <OccupancySheet cert={cert} verifyUrl={permit.verify_url} validFrom={permit.valid_from} />
           ) : cert?.is_fsic ? (
-            <div className="border-2 border-ink/80 px-3.5 py-5 sm:px-8 sm:py-6">
+            <div className="border-2 border-ink/80 px-8 py-6">
               <FsicSheet
                 cert={cert}
                 verifyUrl={permit.verify_url}
@@ -416,7 +495,7 @@ export function PermitDetailPage() {
               />
             </div>
           ) : cert?.is_sanitary ? (
-            <div className="border-2 border-ink/80 px-3.5 py-5 sm:px-10 sm:py-7">
+            <div className="border-2 border-ink/80 px-10 py-7">
               <SanitarySheet
                 cert={cert}
                 verifyUrl={permit.verify_url}
@@ -425,7 +504,7 @@ export function PermitDetailPage() {
               />
             </div>
           ) : cert?.is_zoning ? (
-            <div className="border-2 border-ink/80 px-3.5 py-5 sm:px-8 sm:py-6">
+            <div className="border-2 border-ink/80 px-8 py-6">
               <ZoningSheet
                 cert={cert}
                 verifyUrl={permit.verify_url}
@@ -441,19 +520,20 @@ export function PermitDetailPage() {
             the tint when printed; browsers drop backgrounds by default.
           */
           <div
-            className={`border-2 px-3.5 py-5 sm:px-8 sm:py-6 ${
+            className={`border-2 px-8 py-6 ${
               cert?.is_cenro_certificate
                 ? 'border-[#2e7d4f] bg-[#e8f3ea] [print-color-adjust:exact]'
                 : 'border-ink/80'
             }`}
           >
             {/*
-              The seal block and the QR sat side by side at every width, so on
-              a phone "REPUBLIC OF THE PHILIPPINES" wrapped over four lines in
-              a column barely wider than the seal. They stack below `sm`, with
-              the QR on its own line where it stays scannable.
+              The seal block and the QR side by side, as on the paper, at every
+              width. They used to stack below `sm`, because in a phone-wide
+              column "REPUBLIC OF THE PHILIPPINES" wrapped over four lines; a
+              phone now gets this whole sheet scaled down (ScaledSheet), so the
+              column is never that narrow.
             */}
-            <header className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
+            <header className="flex items-start justify-between gap-4">
               <div>
                 {/*
                   Item 95. The BizTrack logo used to sit here, and it had no
@@ -504,7 +584,7 @@ export function PermitDetailPage() {
                   </>
                 )}
               </div>
-              <div className="flex shrink-0 items-start gap-4 self-center sm:self-start">
+              <div className="flex shrink-0 items-start gap-4 self-start">
                 {/*
                   The two numbered boxes the City's form heads with, and they
                   are the reason this sheet can be checked against a paper one
@@ -517,7 +597,7 @@ export function PermitDetailPage() {
                   list below.
                 */}
                 {cert?.is_business_permit && (
-                  <div className="hidden w-52 shrink-0 space-y-2 sm:block">
+                  <div className="w-52 shrink-0 space-y-2">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-wide text-ink">
                         Business Account Number
@@ -545,16 +625,13 @@ export function PermitDetailPage() {
 
             {/* The permit type is the document's own title, as it is on paper —
                 a fire safety certificate should not be headed BUSINESS PERMIT. */}
-            {/* Tighter tracking and a smaller size below `sm`: at 0.18em a
-                three-word permit name took three lines of a phone screen
-                before the document had said anything. */}
             {cert?.is_cenro_certificate ? (
               /* The office's own title, in the bold sans it prints in. */
-              <h1 className="mt-6 text-balance text-center text-xl font-bold uppercase tracking-wide text-ink sm:text-2xl">
+              <h1 className="mt-6 text-balance text-center text-2xl font-bold uppercase tracking-wide text-ink">
                 Certificate of Environment Clearance
               </h1>
             ) : (
-              <h1 className="display-serif mt-6 text-balance text-center text-2xl uppercase tracking-[0.08em] text-ink sm:text-3xl sm:tracking-[0.18em]">
+              <h1 className="display-serif mt-6 text-balance text-center text-3xl uppercase tracking-[0.18em] text-ink">
                 {cert?.permit_type_name ?? permit.permit_type.name}
               </h1>
             )}
@@ -580,7 +657,7 @@ export function PermitDetailPage() {
               shows its reason alone.
             */}
             {(suspended || revoked || permit.status === 'retired' || permit.status === 'rejected') && (
-              <p className="mt-2 text-center text-xl font-bold uppercase tracking-[0.12em] text-s-red sm:text-2xl">
+              <p className="mt-2 text-center text-2xl font-bold uppercase tracking-[0.12em] text-s-red">
                 {cert?.status_label ?? permit.status}
               </p>
             )}
@@ -635,15 +712,15 @@ export function PermitDetailPage() {
                 <div className="mt-6 text-center">
                   <p className="text-base text-ink">{permit.permit_number}</p>
                   <p className="mt-0.5 text-sm text-ink-secondary">is hereby issued to</p>
-                  <p className="mt-5 text-2xl font-bold text-ink underline underline-offset-4 sm:text-3xl">
+                  <p className="mt-5 text-3xl font-bold text-ink underline underline-offset-4">
                     {cert.business_name ?? 'Business removed from register'}
                   </p>
-                  <p className="mt-2 text-xs font-bold text-ink underline underline-offset-2 sm:text-sm">
+                  <p className="mt-2 text-sm font-bold text-ink underline underline-offset-2">
                     {cert.line_of_business || '—'} &ndash; with address at{' '}
                     {[cert.address, cert.barangay].filter(Boolean).join(', ') || '—'},{' '}
                     {(/city/i.test(cert.city ?? '') ? cert.city! : `${cert.city || 'Malabon'} City`).toUpperCase()}
                   </p>
-                  <p className="mx-auto mt-5 max-w-3xl text-xs italic leading-relaxed text-ink sm:text-sm">
+                  <p className="mx-auto mt-5 max-w-3xl text-sm italic leading-relaxed text-ink">
                     This issuance of certificate shall not exempt the grantee from compliance with
                     applicable permits required by DENR and the City Government of Malabon as stated in
                     the application form and in accordance with Article W &ndash; Environmental
@@ -724,7 +801,7 @@ export function PermitDetailPage() {
                   reader comparing the two would miss it.
                 */}
                 <div className="mt-4 flex items-start gap-3">
-                  <p className="w-32 shrink-0 pt-1 text-[11px] font-bold uppercase tracking-wide text-ink sm:w-44 sm:text-[13px]">
+                  <p className="w-44 shrink-0 pt-1 text-[13px] font-bold uppercase tracking-wide text-ink">
                     Remarks:
                   </p>
                   <div className="h-[4.5rem] flex-1 border border-ink/70" />
@@ -781,7 +858,7 @@ export function PermitDetailPage() {
             {/* One signature centres rather than sitting in the left column of
                 a two-up grid — CENRO signs once, with the Chief. */}
             <div
-              className={`mt-10 grid gap-10 text-center ${signatories.length > 1 ? 'sm:grid-cols-2' : ''}`}
+              className={`mt-10 grid gap-10 text-center ${signatories.length > 1 ? 'grid-cols-2' : ''}`}
             >
               {signatories.map((s) => (
                 <div key={s.role}>
@@ -872,7 +949,7 @@ export function PermitDetailPage() {
             )}
           </div>
           )}
-        </article>
+        </ScaledSheet>
       </div>
 
       {/* Actions below the sheet */}
