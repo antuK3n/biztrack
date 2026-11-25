@@ -297,12 +297,13 @@ function Rail({
 function LogoutModal({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-lg overflow-hidden rounded-md bg-white shadow-overlay">
-        <div className="bg-royal px-5 py-3 text-base font-bold tracking-wide text-white">WARNING</div>
-        <p className="px-8 py-10 text-center text-base text-ink">
+      {/* Capped at the window like ProtoModal, so Cancel and Yes stay on a short screen. */}
+      <div className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-md bg-white shadow-overlay">
+        <div className="shrink-0 bg-royal px-5 py-3 text-base font-bold tracking-wide text-white">WARNING</div>
+        <p className="min-h-0 overflow-y-auto px-8 py-10 text-center text-base text-ink">
           Are you sure you want to log out of this account?
         </p>
-        <div className="grid grid-cols-2">
+        <div className="grid shrink-0 grid-cols-2">
           <button
             type="button"
             onClick={onCancel}

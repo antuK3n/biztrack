@@ -167,13 +167,20 @@ export function ProtoModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} overflow-hidden rounded-md bg-white shadow-overlay`}
+        /*
+          A column capped at the window, whose body gives way and scrolls:
+          with only the body capped (70vh), header + body + footer outgrew a
+          short screen — a laptop zoomed to 250%, a phone on its side — and
+          the overlay does not scroll, so the footer's two buttons, the only
+          way out of the dialog, were below the bottom edge.
+        */
+        className={`flex max-h-full w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} flex-col overflow-hidden rounded-md bg-white shadow-overlay`}
       >
-        <h2 id={titleId} className={`${headerBg} px-5 py-3 text-base font-bold tracking-wide text-white`}>
+        <h2 id={titleId} className={`${headerBg} shrink-0 px-5 py-3 text-base font-bold tracking-wide text-white`}>
           {title}
         </h2>
-        <div className="max-h-[70vh] overflow-y-auto px-7 py-7 text-ink">{children}</div>
-        <div className="grid grid-cols-2">
+        <div className="max-h-[70vh] min-h-0 overflow-y-auto px-7 py-7 text-ink">{children}</div>
+        <div className="grid shrink-0 grid-cols-2">
           <button
             ref={cancelRef}
             type="button"
@@ -263,9 +270,10 @@ export function AccountRestrictedModal({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-md bg-white shadow-overlay">
-        <div className="bg-s-red px-6 py-3.5 text-lg font-bold tracking-wide text-white">{title}</div>
-        <div className="space-y-4 px-7 py-7 text-ink">
+      {/* A column capped at the window, as ProtoModal: the two paragraphs scroll on a short screen, the buttons stay. */}
+      <div className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-md bg-white shadow-overlay">
+        <div className="shrink-0 bg-s-red px-6 py-3.5 text-lg font-bold tracking-wide text-white">{title}</div>
+        <div className="min-h-0 space-y-4 overflow-y-auto px-7 py-7 text-ink">
           {/*
             -- How far it reaches --------------------------------------------
 
@@ -292,7 +300,7 @@ export function AccountRestrictedModal({
             reason that was recorded.
           </p>
         </div>
-        <div className="grid grid-cols-2">
+        <div className="grid shrink-0 grid-cols-2">
           <button
             type="button"
             onClick={onClose}

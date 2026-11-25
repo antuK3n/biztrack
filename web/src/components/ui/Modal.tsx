@@ -65,6 +65,23 @@ export function Modal({
 
   if (!open) return null
 
+  /*
+   * ── Short screens ────────────────────────────────────────────────────────
+   *
+   * The body was capped at 70vh and nothing else was, so on a short screen
+   * (a laptop zoomed to 250%, a phone on its side) header + 70vh + footer was
+   * taller than the window. The overlay does not scroll, so what spilled was
+   * gone: on a phone the sheet is pinned to the bottom, which put the header
+   * and its Close button above the top edge, and centred it lost both ends.
+   *
+   * The panel is now a column capped at the overlay's height. Header and
+   * footer keep their size and the body gives way and scrolls (`min-h-0`
+   * lets a flex child shrink below its content), so the title, Close and the
+   * footer's buttons are on screen at any height. 70vh stays the cap on a
+   * tall screen, where nothing changes. The footer lays its buttons side by
+   * side on a short screen instead of stacking them, which would otherwise
+   * take most of the height from the body.
+   */
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4"
@@ -78,9 +95,9 @@ export function Modal({
         aria-label={title}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${SIZES[size]} rounded-t-2xl border border-line bg-surface shadow-overlay outline-none sm:rounded-2xl`}
+        className={`flex max-h-full w-full ${SIZES[size]} flex-col rounded-t-2xl border border-line bg-surface shadow-overlay outline-none sm:rounded-2xl`}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-ink">{title}</h2>
             {description && <p className="mt-0.5 text-sm text-ink-secondary">{description}</p>}
@@ -94,11 +111,11 @@ export function Modal({
             <XIcon size={20} />
           </button>
         </header>
-        <div className={`${fixedHeight ? 'h-[70vh]' : 'max-h-[70vh]'} overflow-y-auto ${flush ? '' : 'px-5 py-4'}`}>
+        <div className={`${fixedHeight ? 'h-[70vh]' : 'max-h-[70vh]'} min-h-0 overflow-y-auto ${flush ? '' : 'px-5 py-4'}`}>
           {children}
         </div>
         {footer && (
-          <footer className="flex flex-col-reverse gap-2 border-t border-line px-5 py-4 sm:flex-row sm:justify-end">
+          <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line px-5 py-4 sm:flex-row sm:justify-end [@media(max-height:30rem)]:flex-row [@media(max-height:30rem)]:justify-end">
             {footer}
           </footer>
         )}
