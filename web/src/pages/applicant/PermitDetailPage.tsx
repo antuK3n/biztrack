@@ -429,8 +429,21 @@ export function PermitDetailPage() {
       )}
       {/* The FSIC is a portrait Letter sheet, as the download is. */}
       {(cert?.is_fsic || cert?.is_zoning || cert?.is_sanitary) && <style>{'@media print { @page { size: letter portrait; margin: 0.4in; } }'}</style>}
-      {/* Modal-like sheet: royal bar with white X (p59) */}
-      <div className="overflow-hidden rounded-md bg-white shadow-overlay print:rounded-none print:shadow-none">
+      {/*
+        Modal-like sheet: royal bar with white X (p59).
+
+        Dropped below the notification bell until the sheet is narrow enough
+        to clear it. The bell is fixed to the canvas's top-right, and it sat
+        on the bar's X — the close button — from a phone up to a 1280px
+        screen for the wide sheets, 1024px for the portrait ones. Moving the X
+        in instead would have put the royal bell on the royal bar, where it
+        disappears.
+      */}
+      <div
+        className={`mt-8 overflow-hidden rounded-md bg-white shadow-overlay print:mt-0 print:rounded-none print:shadow-none ${
+          landscape ? 'xl:mt-0' : 'lg:mt-0'
+        }`}
+      >
         {/*
           ── The bar says which permit this is ──────────────────────────────
 
