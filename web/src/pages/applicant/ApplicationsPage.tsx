@@ -1244,9 +1244,13 @@ function ApplicationRow({
    * same-specificity Tailwind utilities are resolved by stylesheet order, not
    * by where they sit in this string, so the two would have fought
    * unpredictably rather than the later one winning.
+   *
+   * Narrower below `sm`. At 128px on a 360px phone the badge took two fifths
+   * of the card and left the business name about eight characters; 96px
+   * still holds "approved" and "Pay online" on their own lines.
    */
   const badgeCls =
-    'flex w-32 shrink-0 items-center justify-center self-stretch px-3 text-center text-sm font-bold leading-tight'
+    'flex w-24 shrink-0 items-center justify-center self-stretch px-2 text-center text-sm font-bold leading-tight sm:w-32 sm:px-3'
 
   function toggle() {
     setOpen((o) => {
@@ -1386,10 +1390,17 @@ function ApplicationRow({
           type="button"
           onClick={toggle}
           aria-expanded={open}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-5 px-6 py-5 text-left transition-colors hover:bg-royal-tint/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal"
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-5 text-left transition-colors hover:bg-royal-tint/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal sm:gap-5 sm:px-6"
         >
           <Triangle open={open} />
-          <span className="truncate text-lg font-bold text-ink">{businessName(app.business)}</span>
+          {/*
+            The name is what the row is for, so on a phone it gets two lines
+            rather than one cut to "Mondrag…"; the padding and the badge give
+            way to it too. `max-sm:` so the desktop row is exactly as it was.
+          */}
+          <span className="truncate text-lg font-bold text-ink max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words">
+            {businessName(app.business)}
+          </span>
         </button>
         {/*
           ── The block is a STATUS badge now, in the status's own colour ──────
@@ -1672,7 +1683,7 @@ function ApplicationRow({
                     reaches the button beneath; the two links below put it
                     back for themselves.
                   */}
-                  <div className="pointer-events-none relative z-10 flex items-center gap-4">
+                  <div className="pointer-events-none relative z-10 flex items-center gap-3 sm:gap-4">
                     {/*
                     The same badge shape the filing's own status wears, two rows
                     up — `TONE_CLASSES` and nothing of its own. `StatusChip`
@@ -1689,7 +1700,8 @@ function ApplicationRow({
                     >
                       {chip.label}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
+                    {/* Two lines on a phone rather than "Fire Safety Ins…", as the card's name above. */}
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink max-sm:line-clamp-2 max-sm:whitespace-normal">
                       {pt.name}
                     </span>
                     {/*
