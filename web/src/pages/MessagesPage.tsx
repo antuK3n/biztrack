@@ -1039,8 +1039,14 @@ export function MessagesPage() {
         {/*
           The scroller. The foot padding stops the last conversation sitting
           flush against the bottom of the panel.
+
+          `relative` so the scroller, and not the page, contains each row's
+          sr-only unread count. Those spans are absolutely positioned; with no
+          positioned ancestor their boxes escaped the scroll and stretched the
+          page to the height of the whole list, so a BPLO phone screen ran on
+          for 2,600px of empty canvas below the conversations.
         */}
-        <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+        <div className="relative min-h-0 flex-1 overflow-y-auto pb-2">
         {firstLoad ? (
           <SkeletonList rows={4} />
         ) : error ? (
