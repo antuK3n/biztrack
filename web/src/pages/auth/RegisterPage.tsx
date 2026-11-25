@@ -511,9 +511,16 @@ export function RegisterPage() {
           </Field>
         </div>
 
-        {/* Checkbox rows (PDF p3): consent to the privacy notice + notification consent. */}
+        {/*
+          Checkbox rows (PDF p3): consent to the privacy notice + notification consent.
+
+          Each row is centred, and its words read from the box: `text-left` on
+          the labels. A label that fits on one line is as wide as its words, so
+          this changes nothing there; one that wraps, as both do on a phone,
+          had its lines centred beside a box pinned to the left.
+        */}
         <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-1.5 text-center">
-          <label className="flex items-start justify-center gap-2 text-xs text-ink">
+          <label className="flex items-start justify-center gap-2 text-left text-xs text-ink">
             <input
               type="checkbox"
               checked={values.data_privacy_consent}
@@ -538,7 +545,7 @@ export function RegisterPage() {
               {errors.data_privacy_consent}
             </p>
           )}
-          <label className="flex items-start justify-center gap-2 text-xs text-ink">
+          <label className="flex items-start justify-center gap-2 text-left text-xs text-ink">
             <input
               type="checkbox"
               checked={notifyConsent}
