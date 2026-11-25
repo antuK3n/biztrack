@@ -36,6 +36,17 @@ const SEARCH_DEBOUNCE_MS = 300
 
 const SEARCH_LABEL = 'Search OR no., tracking ID or business'
 
+/*
+ * Below 1280px the table is wider than its card (56rem against a 328px card
+ * on a phone), and it scrolls sideways inside it. The OR No. stays pinned at
+ * the left edge while it does, so a reader who has scrolled across to Amount
+ * or Business still knows which receipt the row is. The rule down its right
+ * edge is drawn inside the cell, since a collapsed table border would scroll
+ * away from it. From 1280px the table fits and is left exactly as it was.
+ */
+const PIN_HEAD = 'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:bg-[#e8edf5] max-xl:shadow-[inset_-1px_0_0_var(--color-line)]'
+const PIN_CELL = 'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:bg-white max-xl:shadow-[inset_-1px_0_0_var(--color-line)]'
+
 export function OrRecordsPage() {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -121,11 +132,21 @@ export function OrRecordsPage() {
         />
       ) : (
         <ProtoCard className="overflow-hidden rounded-xl">
-          <div className="overflow-x-auto">
+          {/*
+            Focusable and named, like the Permits register: a box that scrolls
+            but cannot be reached by keyboard hides every column past its edge
+            from a reader who does not use a mouse.
+          */}
+          <div
+            className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal"
+            tabIndex={0}
+            role="region"
+            aria-label="OR records, scrolls sideways"
+          >
             <table className="w-full min-w-[56rem] text-left text-sm">
               <thead>
                 <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  <th scope="col" className="px-5 py-3">OR No.</th>
+                  <th scope="col" className={`px-5 py-3 ${PIN_HEAD}`}>OR No.</th>
                   <th scope="col" className="px-5 py-3">Date paid</th>
                   <th scope="col" className="px-5 py-3 text-right">Amount</th>
                   <th scope="col" className="px-5 py-3">Tracking ID</th>
@@ -137,7 +158,7 @@ export function OrRecordsPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} className="border-t border-line align-top">
-                    <td className="tnum whitespace-nowrap px-5 py-3.5 font-semibold text-ink">{row.or_number}</td>
+                    <td className={`tnum whitespace-nowrap px-5 py-3.5 font-semibold text-ink ${PIN_CELL}`}>{row.or_number}</td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-ink-secondary">{formatCalendarDate(row.or_date)}</td>
                     <td className="tnum whitespace-nowrap px-5 py-3.5 text-right text-ink">{formatMoney(row.amount)}</td>
                     <td className="tnum whitespace-nowrap px-5 py-3.5 text-ink-secondary">
