@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 /*
  * `api` and `toApiError` used to be imported here too. Their only consumer was
@@ -14,7 +16,7 @@ import { useNotifications } from '../stores/notifications'
 import { ChatBubble } from './ChatBubble'
 import { MESSAGES_READ_EVENT } from './MessagesPanel'
 import { AccountRestrictedModal } from './ui/Proto'
-import { BellIcon } from './icons'
+import { BellIcon, MenuIcon } from './icons'
 import { OfficeHoursNotice } from './OfficeHoursNotice'
 import { PermitRevokedModal } from './PermitRevokedModal'
 import { PretendDateBanner } from './PretendDateBanner'
@@ -40,8 +42,37 @@ export function roleLabel(user: User): string {
  * `unreadMessages` is passed down rather than polled here: the bell needs the
  * same request, and two components each polling would double the traffic for
  * one answer.
+ *
+ * ── One rail, pinned or drawn out ──────────────────────────────────────────
+ *
+ * At lg and up the rail is pinned to the left edge, as in the prototype. Below
+ * lg it used to be `hidden`, and the tab bar was the whole of navigation —
+ * which carries only the entries nav.ts marks `mobile`. Everything else had no
+ * door at all under 1024px: Inspectors, Analytics, Other Requirements, the
+ * administrator's eleven screens, and for every role the account menu with
+ * Profile, Settings and Log Out. Zooming a desktop browser crosses the same
+ * line (1440px at 150% is 960 CSS px), which is how it surfaced: "when zooming
+ * in, the navbar gets completely broken" [Ken, November 2026]. The
+ * administrator at 960px was left a tab bar holding Home and nothing else.
+ *
+ * Below lg the same element now slides in from the left as a drawer, opened
+ * by the tab bar's menu button. One element rather than a second copy, so the
+ * phone and the desktop can never offer different doors. `open` only matters
+ * below lg; at lg the `lg:` classes pin it whatever the state says.
  */
-function Rail({ user, unreadMessages }: { user: User; unreadMessages: number }) {
+function Rail({
+  user,
+  unreadMessages,
+  open,
+  onNavigate,
+  railRef,
+}: {
+  user: User
+  unreadMessages: number
+  open: boolean
+  onNavigate: () => void
+  railRef: RefObject<HTMLElement>
+}) {
   const navigate = useNavigate()
   const logout = useAuth((s) => s.logout)
   /*
@@ -72,13 +103,32 @@ function Rail({ user, unreadMessages }: { user: User; unreadMessages: number }) 
   const initials = `${user.first_name[0] ?? ''}${user.last_name[0] ?? ''}`.toUpperCase()
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col items-center bg-royal py-4 lg:flex print:!hidden">
-      <nav aria-label="Main" className="flex flex-1 flex-col items-center gap-1 overflow-y-auto">
+    /*
+      Closed, the drawer is `invisible` as well as off-canvas, so its links
+      leave the tab order and the accessibility tree rather than being
+      reachable by Tab while out of sight. `visibility` is in the transition
+      list so it flips after the slide out, not before it.
+
+      `min-h-0` on the nav: it is the part that scrolls when the screen is
+      short (a zoomed laptop, a phone on its side), so the account button
+      below it always stays on screen.
+    */
+    <aside
+      id="app-rail"
+      ref={railRef}
+      className={`fixed inset-y-0 left-0 z-50 flex w-20 flex-col items-center bg-royal py-4 transition-[translate,visibility] duration-200 ease-out lg:visible lg:z-30 lg:translate-none lg:shadow-none print:!hidden ${
+        open ? 'visible translate-x-0 shadow-overlay' : 'invisible -translate-x-full'
+      }`}
+    >
+      <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto">
         {navItemsFor(user, portal).map((item) =>
           item.to ? (
             <NavLink
               key={item.label}
               to={item.to}
+              // A drawer closes on navigating; pressing the page you are
+              // already on changes no route, so close it here as well.
+              onClick={onNavigate}
               /*
                 ── The count, said out loud ──────────────────────────────────
 
@@ -221,15 +271,24 @@ function Rail({ user, unreadMessages }: { user: User; unreadMessages: number }) 
         )}
       </div>
 
-      {confirmOut && (
-        <LogoutModal
-          onCancel={() => setConfirmOut(false)}
-          onConfirm={() => {
-            setConfirmOut(false)
-            void signOut()
-          }}
-        />
-      )}
+      {/*
+        Portalled out of the rail. Rendered inside it, the dialog shared the
+        rail's fate: `display: none` under lg took it away with the rail, and
+        the drawer's `translate` makes the rail the containing block for
+        anything `fixed` inside it, which would pin the "full-screen" overlay
+        to an 80px column.
+      */}
+      {confirmOut &&
+        createPortal(
+          <LogoutModal
+            onCancel={() => setConfirmOut(false)}
+            onConfirm={() => {
+              setConfirmOut(false)
+              void signOut()
+            }}
+          />,
+          document.body,
+        )}
     </aside>
   )
 }
@@ -369,30 +428,38 @@ function Bell({ count }: { count: number }) {
   )
 }
 
-function MobileTabBar({ user }: { user: User }) {
+function MobileTabBar({
+  user,
+  menuOpen,
+  onMenu,
+  menuButtonRef,
+}: {
+  user: User
+  menuOpen: boolean
+  onMenu: () => void
+  menuButtonRef: RefObject<HTMLButtonElement>
+}) {
   const portal = useAuth((s) => s.portal)
   /*
-   * ── Six, not five ──────────────────────────────────────────────────────
+   * ── Five tabs and the menu ─────────────────────────────────────────────
    *
-   * The cap was five, and an applicant's rail yields six once My Permits is on
-   * it. Slicing would have dropped Payment History — and nothing else on a
-   * phone can reach it: the rail is `hidden … lg:flex`, so the account menu,
-   * Profile and Settings are all desktop-only, and this bar is the whole of
-   * mobile navigation. A sliced entry is not demoted, it is gone.
-   *
-   * Six tabs on a 360px phone is 60px each: wider than the 44px minimum touch
-   * target, with the 10px label still legible. The cap stays, because a
-   * seventh would not be.
+   * This bar used to be the whole of navigation under lg, so its cap had to
+   * hold every `mobile` entry or the one sliced off was gone. It is not the
+   * whole any more: the last cell opens the rail as a drawer, and the drawer
+   * holds every entry, the account menu with it. So a tab past the fifth is
+   * demoted to the drawer rather than lost, and six cells is still the most a
+   * 360px phone takes — 60px each, wider than the 44px minimum touch target,
+   * with the 10px label still legible.
    */
   const items = navItemsFor(user, portal)
     .filter((i) => i.mobile && i.to)
-    .slice(0, 6)
+    .slice(0, 5)
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-20 bg-royal pb-[env(safe-area-inset-bottom)] lg:hidden print:!hidden"
     >
-      <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
+      <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length + 1}, 1fr)` }}>
         {items.map((item) => (
           <li key={item.label}>
             <NavLink
@@ -412,6 +479,27 @@ function MobileTabBar({ user }: { user: User }) {
             </NavLink>
           </li>
         ))}
+        <li>
+          {/*
+            The icon alone, named for a screen reader: no new word on the
+            bar. The empty label box keeps the bars on the same line as the
+            other tabs' icons rather than centred a row lower.
+          */}
+          <button
+            ref={menuButtonRef}
+            type="button"
+            aria-label="Menu"
+            aria-expanded={menuOpen}
+            aria-controls="app-rail"
+            onClick={onMenu}
+            className={`flex h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium ${
+              menuOpen ? 'text-white' : 'text-white/65'
+            }`}
+          >
+            <MenuIcon size={21} />
+            <span aria-hidden="true" className="h-6" />
+          </button>
+        </li>
       </ul>
     </nav>
   )
@@ -448,7 +536,69 @@ export function AppShell() {
    * back to the same tab after reading the notice is not.
    */
   const [restrictionSeen, setRestrictionSeen] = useState(false)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+
+  /*
+   * ── The drawer (the rail below lg) ─────────────────────────────────────
+   *
+   * Closed by Escape, by the scrim, by any navigation, and by the window
+   * growing past lg — where the rail is pinned and a scrim would be left
+   * covering a page nobody can dismiss it from. While it is open the page
+   * behind does not scroll and Tab stays inside it, the same contract as the
+   * dialogs (useDialogKeyboard).
+   */
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const railRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname, search])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const wide = window.matchMedia('(min-width: 64rem)')
+    if (wide.matches) {
+      setMenuOpen(false)
+      return
+    }
+    const rail = railRef.current
+    const button = menuButtonRef.current
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        button?.focus()
+        return
+      }
+      if (event.key !== 'Tab' || !rail) return
+      const focusable = rail.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey && (active === first || !rail.contains(active))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (active === last || !rail.contains(active))) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    function onWide(event: MediaQueryListEvent) {
+      if (event.matches) setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    wide.addEventListener('change', onWide)
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    rail?.querySelector<HTMLElement>('a[href], button')?.focus()
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      wide.removeEventListener('change', onWide)
+      document.body.style.overflow = overflow
+    }
+  }, [menuOpen])
+
   if (!user) return null
   const isOwner = user.permissions.includes('application.view_own')
   const restriction = user.restriction
@@ -474,7 +624,13 @@ export function AppShell() {
           onClose={() => setRestrictionSeen(true)}
         />
       )}
-      <Rail user={user} unreadMessages={counts.messages} />
+      <Rail
+        user={user}
+        unreadMessages={counts.messages}
+        open={menuOpen}
+        onNavigate={() => setMenuOpen(false)}
+        railRef={railRef}
+      />
       <Bell count={unreadNotifications} />
       {/* Everything fixed to the viewport is furniture, and a printed
           certificate should carry none of it. */}
@@ -546,7 +702,23 @@ export function AppShell() {
         </div>
       </main>
 
-      <MobileTabBar user={user} />
+      <MobileTabBar
+        user={user}
+        menuOpen={menuOpen}
+        onMenu={() => setMenuOpen((open) => !open)}
+        menuButtonRef={menuButtonRef}
+      />
+      {/* The drawer's scrim: under the rail (z-50), over everything else. */}
+      {menuOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => {
+            setMenuOpen(false)
+            menuButtonRef.current?.focus()
+          }}
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden print:hidden"
+        />
+      )}
     </div>
   )
 }
