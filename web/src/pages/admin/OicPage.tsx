@@ -80,6 +80,16 @@ const HOLDER_OPTIONS = [
   { value: 'assigned', label: 'Taken' },
 ]
 
+/*
+ * Below 1280px the table (62rem) is wider than its card and scrolls sideways
+ * inside it; the Business column stays pinned at the left edge meanwhile, so
+ * the row keeps its name once Office and the officer are scrolled to. The
+ * rule down its right edge is drawn inside the cell, since a collapsed table
+ * border would scroll away from it. From 1280px the table fits and nothing
+ * is pinned.
+ */
+const PIN_EDGE = 'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:shadow-[inset_-1px_0_0_var(--color-line)]'
+
 /** The three-part heading of one row, so the table and the dialog agree. */
 function nameOf(row: OicAssignment): string {
   return row.business?.name ?? row.tracking_id ?? 'Filing removed from the register'
@@ -493,11 +503,17 @@ export function OicPage() {
         />
       ) : (
         <ProtoCard>
-          <div className="overflow-x-auto">
+          {/* Focusable and named, so a keyboard can scroll it too. */}
+          <div
+            className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-royal"
+            tabIndex={0}
+            role="region"
+            aria-label="Assignments, scrolls sideways"
+          >
             <table className="w-full min-w-[62rem] text-left text-sm">
               <thead>
                 <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  <th className="px-5 py-3">Business</th>
+                  <th className={`px-5 py-3 ${PIN_EDGE} max-xl:bg-[#e8edf5]`}>Business</th>
                   <th className="px-5 py-3">Business No.</th>
                   <th className="px-5 py-3">Office</th>
                   <th className="px-5 py-3">Officer in charge</th>
@@ -519,9 +535,18 @@ export function OicPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} className="border-t border-line align-top">
-                    <td className="px-5 py-3.5 font-semibold text-ink">{nameOf(row)}</td>
-                    {/* The BAN, as everywhere else an office reads a filing (3 November 2026). */}
-                    <td className="tnum px-5 py-3.5 text-ink-secondary">{row.business?.ban ?? row.tracking_id ?? '—'}</td>
+                    <td className={`px-5 py-3.5 font-semibold text-ink ${PIN_EDGE} max-xl:bg-white`}>{nameOf(row)}</td>
+                    {/*
+                      The BAN, as everywhere else an office reads a filing (3
+                      November 2026). One line wherever the table scrolls:
+                      squeezed, it broke at its hyphens into "BP-" / "2026-" /
+                      "0078", which reads as three numbers rather than one.
+                      Not from 1280px, where the table has no scroll and the
+                      card is the limit: the eight columns already sit at their
+                      narrowest there, and a one-line BAN would push the table
+                      14px past the card at 1440.
+                    */}
+                    <td className="tnum px-5 py-3.5 text-ink-secondary max-xl:whitespace-nowrap">{row.business?.ban ?? row.tracking_id ?? '—'}</td>
                     <td className="px-5 py-3.5 text-ink-secondary">{row.office?.name ?? '—'}</td>
                     <td className="px-5 py-3.5">
                       {row.officer ? (
