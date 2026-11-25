@@ -67,6 +67,7 @@ import {
   LOCKED_TOOLTIP,
   fetchOfficerEditRules,
   saveSheetCorrection,
+  stickyBarHeight,
 
 } from './reviewSupport'
 import {
@@ -5020,7 +5021,7 @@ function ReviewSheet({ onApproved }: { onApproved: () => void }) {
     window.setTimeout(() => {
       const target = document.getElementById(id)
       if (!target) return
-      const bar = document.querySelector('[data-review-sticky]')?.getBoundingClientRect().height ?? 0
+      const bar = stickyBarHeight()
       window.scrollTo({
         top: window.scrollY + target.getBoundingClientRect().top - bar - 8,
         behavior: 'smooth',
@@ -5126,10 +5127,21 @@ function ReviewSheet({ onApproved }: { onApproved: () => void }) {
         so a section scrolled to lands below the bar rather than under it.
         `pr-14` on the first row keeps it clear of the notification bell,
         which is fixed to the window's top-right corner.
+
+        ── Not pinned on a short window ──────────────────────────────────
+
+        At 500px tall or less it scrolls with the page instead. On a narrow
+        screen the buttons wrap the bar onto more rows, and at 576×360 (a
+        1440×900 desktop at 250%) it stood 147px tall: 41% of the window,
+        56% with the tab bar under it, and at 427×240 more than nine tenths.
+        The sheet the bar exists to serve was left a strip. Scrolled back to
+        the top, the bar is all there; `stickyBarHeight` reads it as nothing
+        while it is not pinned, so a jump or a search match is not left a
+        bar's height short of where it should land.
       */}
       <div
         data-review-sticky
-        className="sticky top-0 z-[15] -mx-4 mb-3 border-b border-line bg-canvas px-4 pb-1.5 pt-2 lg:-mx-10 lg:px-10"
+        className="sticky top-0 z-[15] -mx-4 mb-3 border-b border-line bg-canvas px-4 pb-1.5 pt-2 lg:-mx-10 lg:px-10 [@media(max-height:500px)]:static"
       >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pr-14">
         <div className="min-w-0 flex-1 basis-full sm:basis-auto">

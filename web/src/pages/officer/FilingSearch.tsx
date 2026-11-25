@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { SearchIcon } from '../../components/icons'
+import { stickyBarHeight } from './reviewSupport'
 
 /**
  * "Search this filing" — highlight every match and jump between them.
@@ -262,8 +263,7 @@ function findRanges(root: HTMLElement | null, query: string): Range[] {
 /** Scroll the match into view below the sticky bar, not under it. */
 function scrollToRange(range: Range) {
   const rect = range.getBoundingClientRect()
-  const sticky = document.querySelector<HTMLElement>('[data-review-sticky]')
-  const top = (sticky?.getBoundingClientRect().height ?? 0) + 24
+  const top = stickyBarHeight() + 24
   if (rect.top >= top && rect.bottom <= window.innerHeight - 24) return
   window.scrollTo({ top: window.scrollY + rect.top - top - window.innerHeight / 4, behavior: 'smooth' })
 }
