@@ -888,7 +888,7 @@ export function PermitsPage({
   /* The table's controls; the map carries its own, so none of these would act on it. */
   const controls =
           mode === 'map' ? undefined : (
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-2">
             {/*
               A placeholder is not an accessible name — it disappears on the
               first keystroke — so the field carries a real label, and that
@@ -917,7 +917,10 @@ export function PermitsPage({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search permits…"
-                className="w-80 rounded-lg border border-input-border bg-input px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-royal"
+                // `max-w-full` here and on the row: 320px wide, unless the
+                // screen is narrower than that (it pushed a 320px phone 16px
+                // sideways on every office's Home).
+                className="w-80 max-w-full rounded-lg border border-input-border bg-input px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-royal"
               />
               {/*
               Sort and Filter, as the two menus the rest of the app already
