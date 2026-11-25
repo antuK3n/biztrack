@@ -1387,7 +1387,10 @@ export function MessagesPage() {
      * The height is taken from the viewport rather than from the content:
      * `100dvh` less the shell's own padding: `pt-8` and `--shell-pb`, which
      * AppShell sets per width and per role (an owner's also clears the chat
-     * bubble). `dvh` and not `vh`, because a phone's address
+     * bubble). `min-h-[24rem]` is the floor: on a short screen (a laptop
+     * zoomed to 300% is 240px tall) that arithmetic left 96px, the title
+     * took all of it and the conversations had no height at all. Below the
+     * floor the page scrolls instead. `dvh` and not `vh`, because a phone's address
      * bar shrinks and grows as you scroll and `vh` measures the tall state -
      * which puts the composer under the browser's own furniture.
      *
@@ -1397,7 +1400,7 @@ export function MessagesPage() {
      * on a 390px screen. The `truncate` on the titles only ever took effect
      * once the column was told it may be narrower than they are.
      */
-    <div className="flex h-[calc(100dvh-2rem-var(--shell-pb))] flex-col overflow-hidden">
+    <div className="flex h-[calc(100dvh-2rem-var(--shell-pb))] min-h-[24rem] flex-col overflow-hidden">
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         {list}
         {pane}
