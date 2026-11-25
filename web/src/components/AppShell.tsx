@@ -662,11 +662,15 @@ export function AppShell() {
           (bottom-20, 56px tall) and at the old 7rem sat 24px over the last
           row of every owner page — Pay Online, Download PDF, Reset Password,
           and the Send button on Messages. At lg the bubble drops to bottom-5
-          and the same reasoning gives 6rem against 4rem.
+          and the same reasoning gives 6rem against 4rem — until the window is
+          wide enough (1320px) that the centred column ends left of the
+          bubble, and the desktop keeps the 4rem it always had.
         */}
         <div
           className={`mx-auto w-full max-w-6xl px-4 pb-(--shell-pb) pt-8 lg:px-10 print:!max-w-none print:!p-0 ${
-            isOwner ? '[--shell-pb:9rem] lg:[--shell-pb:6rem]' : '[--shell-pb:7rem] lg:[--shell-pb:4rem]'
+            isOwner
+              ? '[--shell-pb:9rem] lg:[--shell-pb:6rem] min-[82.5rem]:[--shell-pb:4rem]'
+              : '[--shell-pb:7rem] lg:[--shell-pb:4rem]'
           }`}
         >
           {/*
