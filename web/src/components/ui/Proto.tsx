@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDownIcon, MailIcon } from '../icons'
@@ -492,6 +492,42 @@ export interface SortFilterMenu {
   onChange: (value: string) => void
 }
 
+/**
+ * Keep a popover anchored to its button inside the window.
+ *
+ * The Sort and Filter panels hang from their button's right edge
+ * (`right-0`), which is right on a desktop, where the controls sit at the
+ * right of a toolbar. On a phone the toolbar wraps and Sort lands at the
+ * left margin, and a panel wider than the space to the button's right edge
+ * started off the left of the window with its first letters cut away
+ * (measured at 360px: 31px off on Manage Applications, 40px on Permits,
+ * 59px on Track).
+ *
+ * Measured after layout and nudged back by whatever spills, with an 8px
+ * margin, so the anchoring a desktop sees is untouched; `max-w` keeps a panel
+ * from being wider than the window in the first place.
+ */
+function useKeepInView(ref: RefObject<HTMLElement | null>, open = true) {
+  useLayoutEffect(() => {
+    if (!open) return
+    const panel = ref.current
+    if (!panel) return
+    function fit() {
+      if (!panel) return
+      panel.style.translate = ''
+      const box = panel.getBoundingClientRect()
+      const width = document.documentElement.clientWidth
+      const margin = 8
+      const shift =
+        box.left < margin ? margin - box.left : box.right > width - margin ? width - margin - box.right : 0
+      if (shift) panel.style.translate = `${Math.round(shift)}px 0`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [ref, open])
+}
+
 /** Optional date-range inputs shown inside the Filter menu. */
 export interface SortFilterDateRange {
   from: string
@@ -537,6 +573,8 @@ function SortFilterMenuPanel({
    * <select> or a date input in here, and a handler bound to the panel would
    * miss the key once the browser's own picker has it.
    */
+  const panelRef = useRef<HTMLDivElement>(null)
+  useKeepInView(panelRef)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -555,7 +593,8 @@ function SortFilterMenuPanel({
         tabIndex={-1}
       />
       <div
-        className={`absolute right-0 top-full z-40 mt-2 rounded-lg border border-line bg-white p-1.5 text-left shadow-overlay ${
+        ref={panelRef}
+        className={`absolute right-0 top-full z-40 mt-2 max-w-[calc(100vw-1rem)] rounded-lg border border-line bg-white p-1.5 text-left shadow-overlay ${
           fields?.length || dateRange ? 'w-64' : 'w-56'
         }`}
       >
@@ -808,6 +847,8 @@ export interface FilterField {
  */
 export function FilterMenu({ fields, label = 'Filter' }: { fields: FilterField[]; label?: string }) {
   const [open, setOpen] = useState(false)
+  const panelRef = useRef<HTMLDivElement>(null)
+  useKeepInView(panelRef, open)
 
   return (
     <span className="relative">
@@ -838,9 +879,10 @@ export function FilterMenu({ fields, label = 'Filter' }: { fields: FilterField[]
             tabIndex={-1}
           />
           <div
+            ref={panelRef}
             role="dialog"
             aria-label={label}
-            className="absolute right-0 top-full z-40 mt-2 w-64 space-y-3 rounded-lg border border-line bg-white p-4 text-left shadow-overlay"
+            className="absolute right-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-1rem)] space-y-3 rounded-lg border border-line bg-white p-4 text-left shadow-overlay"
           >
             {fields.map((field) => (
               <label key={field.label} className="block">
