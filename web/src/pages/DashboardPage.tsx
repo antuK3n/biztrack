@@ -188,7 +188,17 @@ function OwnerHome() {
   ).length
 
   return (
-    <div className="flex flex-col items-center pt-6 sm:pt-10">
+    /*
+      `pt-8` below sm, where it was `pt-6`: the heading starts under the
+      notification bell rather than beside it. The bell is fixed over the
+      top-right corner down to 56px, and at 390px, 427px and 576px the first
+      line ran far enough right to sit beneath it. 8px lower clears it without
+      narrowing the line, which a right-hand gap like PageTitle's would have
+      done: a centred heading pushed off the centre of the logo under it, or
+      broken onto a third line. (The office Home below needs neither — the
+      office's name sits above its heading.)
+    */
+    <div className="flex flex-col items-center pt-8 sm:pt-10">
       <h1 className="text-center text-[34px] font-bold leading-tight text-ink">Track your businesses with</h1>
       <div className="mt-6">
         <Logo height={72} />
