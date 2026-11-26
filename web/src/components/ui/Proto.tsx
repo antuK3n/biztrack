@@ -431,12 +431,23 @@ export function PageTitle({ children, right, id }: { children: ReactNode; right?
        * the misalignment a reader actually sees. Dropping the controls onto
        * their own line costs nothing at desktop, where the row still fits.
        *
-       * `pr-12` below lg then keeps the row clear of the notification bell,
-       * which is fixed to the top-right of the canvas and would otherwise sit
-       * on top of a title no longer squeezed narrow by the controls beside it.
-       * The rule itself stays full width — only its contents inset.
+       * The right padding keeps the row clear of the notification bell, which
+       * is fixed 20px in from the window's right edge and 40px wide. The rule
+       * itself stays full width — only its contents inset. How much the bell
+       * reaches into the row depends on the page's own side padding:
+       *
+       *   below lg  16px of padding, so the bell covers the row's last 44px:
+       *             `pr-12` (48px).
+       *   lg to xl  40px of padding, so it covers the last 20px — and sat on
+       *             Filter, Sort and "Mark all as read" at 1024–1100px. `pr-8`
+       *             (32px) clears it by the 12px the row gets below lg too,
+       *             rather than holding the phone's 48px, which left a gap
+       *             wider than the overlap it answers.
+       *   xl up     the column stops short of the bell (it is centred and
+       *             capped at 72rem from 1272px), so nothing is reserved and
+       *             the desktop row is as it was.
        */}
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pr-12 lg:pr-0">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pr-12 lg:pr-8 xl:pr-0">
         <h1 id={id} className="text-2xl font-bold text-ink">{children}</h1>
         {right}
       </div>
