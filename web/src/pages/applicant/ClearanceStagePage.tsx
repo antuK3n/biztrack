@@ -2320,8 +2320,14 @@ export function ClearanceStagePage() {
 
   return (
     <div className="mx-auto max-w-5xl pb-4">
+      {/*
+        `pr-12` keeps a long business name out from under the notification
+        bell, fixed to the canvas's top-right, as PageTitle does. Until xl
+        rather than lg: this page is max-w-5xl, which still reaches the bell
+        on a 1024px screen.
+      */}
       <div className="mb-6 border-b-2 border-ink/50 pb-2">
-        <h1 className="text-2xl font-bold text-ink">{businessName(application.business)}</h1>
+        <h1 className="pr-12 text-2xl font-bold text-ink xl:pr-0">{businessName(application.business)}</h1>
         <p className="tnum mt-1 text-sm text-ink-secondary">{application.tracking_id}</p>
       </div>
 

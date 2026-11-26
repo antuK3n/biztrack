@@ -1393,6 +1393,22 @@ export function RequestsPage() {
 
   const open = list.find((r) => r.id === openId) ?? null
 
+  /*
+   * Two cells the phone cards and the table both print, worked out once so
+   * the two layouts cannot disagree. Why the side column is a date for an
+   * office and an office CODE for an owner is said at the table's cell.
+   */
+  const rowBusiness = (r: OfficerRequest) =>
+    businessName(r.application?.business_name ? { name: r.application.business_name } : null)
+  const rowSide = (r: OfficerRequest) => {
+    const latest = r.responses?.[r.responses.length - 1]
+    return isOfficer
+      ? latest
+        ? formatDate(latest.created_at)
+        : '—'
+      : (r.from_office?.code ?? r.created_by?.department ?? '—')
+  }
+
   function patch(updated: OfficerRequest) {
     setList((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
 
@@ -1538,6 +1554,57 @@ export function RequestsPage() {
             {statusLabel ? ` ${statusLabel.toLowerCase()}` : ''}, {sortWords}.
           </p>
           {/*
+            ── On a phone, one card per requirement ─────────────────────────
+
+            Below `sm` the table below scrolled sideways inside a 328px card
+            and showed about a column and a half of its six — the business and
+            part of its number — so the requirement, the office and the
+            button were all off to the right. Owners file from phones. The
+            same six facts are stacked here instead, with the table's own
+            column headers as their labels where the value does not name
+            itself, and the table is kept for `sm` and up.
+          */}
+          <ProtoCard className="overflow-hidden rounded-xl sm:hidden">
+            <ul className="divide-y divide-line">
+              {list.map((r) => (
+                <li key={r.id} className="px-5 py-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 break-words font-bold text-ink">{rowBusiness(r)}</p>
+                    <StatusChip tone={REQUIREMENT_ROW_TONE[r.status] ?? 'tint-gray'} className="shrink-0">
+                      {r.status_label}
+                    </StatusChip>
+                  </div>
+                  <p className="mt-2 break-words text-sm font-semibold text-ink">{r.subject}</p>
+                  {r.body && <p className="mt-0.5 line-clamp-2 text-xs text-ink-secondary">{r.body}</p>}
+                  <div className="mt-3 flex items-end justify-between gap-3">
+                    <dl className="flex min-w-0 flex-wrap gap-x-6 gap-y-1 text-sm">
+                      <div>
+                        <dt className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                          Business No.
+                        </dt>
+                        <dd className="tnum text-ink-secondary">{r.application?.tracking_id || 'Draft'}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                          {isOfficer ? 'Submitted' : 'Office'}
+                        </dt>
+                        <dd className="text-ink-secondary">{rowSide(r)}</dd>
+                      </div>
+                    </dl>
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(r.id)}
+                      aria-label={`${isOfficer && r.awaits_office ? 'Review' : 'View'} ${r.subject}`}
+                      className="shrink-0 rounded-full bg-royal px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-royal-hover"
+                    >
+                      {isOfficer && r.awaits_office ? 'Review' : 'View'}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </ProtoCard>
+          {/*
             A table, because the columns ARE the information.
             
             This was a card list showing sender, subject and status — and never
@@ -1546,7 +1613,7 @@ export function RequestsPage() {
             "Health Certificate" belonged to without opening it. Business name
             and business number are what keep them apart, so they are columns.
           */}
-          <ProtoCard className="overflow-hidden rounded-xl">
+          <ProtoCard className="hidden overflow-hidden rounded-xl sm:block">
             <div className="overflow-x-auto">
               {/*
                 ---- Why the columns are sized, and not left to the browser --
@@ -1562,7 +1629,8 @@ export function RequestsPage() {
                 requirement's instructions. So the requirement is told to take
                 the slack and everything else is told to keep to one line. The
                 truncated cells carry a `title`, and the whole table still
-                scrolls sideways on a phone rather than folding.
+                scrolls sideways below its 58rem rather than folding — from
+                `sm` up; a phone gets the cards above.
               */}
               <table className="w-full min-w-[58rem] text-left text-sm">
                 <thead>
@@ -1583,7 +1651,6 @@ export function RequestsPage() {
                 <tbody>
                   {list.map((r) => {
                     const rowTone = REQUIREMENT_ROW_TONE[r.status] ?? 'tint-gray'
-                    const latest = r.responses?.[r.responses.length - 1]
                     return (
                       <tr
                         key={r.id}
@@ -1604,9 +1671,7 @@ export function RequestsPage() {
                           className="max-w-[15rem] truncate px-5 py-3.5 font-bold text-ink"
                           title={r.application?.business_name ?? undefined}
                         >
-                          {businessName(
-                            r.application?.business_name ? { name: r.application.business_name } : null,
-                          )}
+                          {rowBusiness(r)}
                         </td>
                         <td className="tnum whitespace-nowrap px-5 py-3.5 text-ink-secondary">
                           {r.application?.tracking_id || 'Draft'}
@@ -1660,11 +1725,7 @@ export function RequestsPage() {
                             cell for a pointer and in the requirement when it
                             is opened.
                           */}
-                          {isOfficer
-                            ? latest
-                              ? formatDate(latest.created_at)
-                              : '—'
-                            : (r.from_office?.code ?? r.created_by?.department ?? '—')}
+                          {rowSide(r)}
                         </td>
                         <td className="whitespace-nowrap px-5 py-3.5">
                           <StatusChip tone={rowTone}>{r.status_label}</StatusChip>

@@ -644,7 +644,10 @@ export function BusinessRow({
           <Triangle open={open} />
           <span className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             <span className="min-w-0">
-              <span className="block truncate text-lg font-bold text-ink">{group.name}</span>
+              {/* Two lines on a phone rather than "Mondragon Sari-Sari St…", as on Track. */}
+              <span className="block truncate text-lg font-bold text-ink max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words">
+                {group.name}
+              </span>
               <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
                 {group.ban && (
                   <span className="basis-full sm:basis-auto">

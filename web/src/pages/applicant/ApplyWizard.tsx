@@ -2087,8 +2087,14 @@ function LinesStep({
                */
               return (
                 <div key={line.psic_code_id}>
-                  <div className="relative flex items-start gap-3">
-                    <div className="min-w-0 flex-1">
+                  {/*
+                    Below `sm` Change and Clear go under the trade rather than
+                    beside it. Beside it they left the title about 140px on a
+                    360px phone, and "Retail sale in non-specialized stores
+                    (sari-sari store)" took five lines, broken at its hyphens.
+                  */}
+                  <div className="relative flex flex-wrap items-start gap-x-3 gap-y-2 sm:flex-nowrap">
+                    <div className="min-w-full flex-1 sm:min-w-0">
                       {isOther ? (
                         <div>
                           <p className="truncate text-sm text-ink">
@@ -5201,6 +5207,24 @@ export function ApplyWizard() {
    */
   const reviewAll = phase === 'review'
   const isLast = stepIndex === sequence.length - 1
+
+  /*
+   * The section map is one sideways-scrolling row on a phone (see the <ol>),
+   * so the current section is brought into it whenever it changes — and once
+   * the form has loaded, when the list first appears. `scrollLeft` on the row
+   * itself rather than `scrollIntoView`, which would scroll the page as well.
+   * A row that is not scrolling (sm and up, where it wraps) has nothing to
+   * move, so this does nothing there.
+   */
+  const sectionMapRef = useRef<HTMLOListElement>(null)
+  const sectionMapReady = !refs.loading && !hydrating
+  useEffect(() => {
+    const row = sectionMapRef.current
+    const pill = row?.querySelector<HTMLElement>('[aria-current="step"]')?.closest('li')
+    if (!row || !pill || row.scrollWidth <= row.clientWidth) return
+    // Centred, so the sections either side show there is more to scroll to.
+    row.scrollLeft = pill.offsetLeft - (row.clientWidth - pill.offsetWidth) / 2
+  }, [stepIndex, sectionMapReady])
 
   /*
    * ── A line of business the zone under the pin clearly does not allow ─────
@@ -10353,8 +10377,13 @@ export function ApplyWizard() {
         Wraps on a phone: the title takes the row beside the icon and the
         save status goes under it. In one row at 390px the status and Clear
         All left the title box about eighty pixels, "E2E…" (20 October 2026).
+
+        `pr-12` keeps the row out from under the notification bell, fixed to
+        the canvas's top-right: the title box ran beneath it on a phone and
+        Clear All did on a tablet. Until xl, because at max-w-5xl the row
+        still reaches the bell on a 1024px screen.
       */}
-      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 pr-12 xl:pr-0">
         <ClipboardIcon size={34} className="shrink-0 text-royal" />
         {/*
           Name the filing, not the business: one business can have three
@@ -10437,7 +10466,20 @@ export function ApplyWizard() {
       */}
 
       {/* ── Full section map: every step this application requires ─────── */}
-      <ol className="mb-8 flex flex-wrap gap-2" aria-label="Application sections">
+      {/*
+        One row that scrolls sideways below `sm`, running to the screen's
+        edges. Wrapped, the six pills took six rows — about 200px of a 740px
+        phone — before the form began. The row keeps every section and every
+        tick, and keeps the current one in view (`sectionMapRef`). From `sm`
+        it wraps as it always has. `relative` makes the row the containing
+        block of each tick's sr-only "(complete)": absolutely positioned, it
+        otherwise escaped the scrolling row and widened the page.
+      */}
+      <ol
+        ref={sectionMapRef}
+        className="relative -mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+        aria-label="Application sections"
+      >
         {sequence.map((p, i) => {
           /*
            * The phase IS the key, `office:CODE` included. That synthetic
@@ -10457,14 +10499,14 @@ export function ApplyWizard() {
           // tick with it and a section skipped over never gets one.
           const done = opened && stepComplete[i]
           return (
-            <li key={key}>
+            <li key={key} className="shrink-0">
               <button
                 type="button"
                 onClick={() => void goTo(i)}
                 disabled={!opened || blocked || current}
                 aria-current={current ? 'step' : undefined}
                 title={blocked && opened ? 'Finish the sections before this one first.' : undefined}
-                className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   current
                     ? 'border-royal bg-royal text-white'
                     : opened && !blocked
@@ -12943,16 +12985,20 @@ export function ApplyWizard() {
                       screen. That section is otherwise untouched [client,
                       6 September 2026] — it takes one file per press as it always
                       has, and only the numbered requirements above changed.
+
+                      On a phone "Uploaded" goes under the name rather than
+                      beside it: beside it, it left the requirement's name about
+                      90px and "Proof of Business Registration" took five lines.
                     */}
                     <label
-                      className={`flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed border-input-border bg-input/50 px-5 py-3.5 transition-colors hover:bg-input ${
+                      className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-2 border-dashed border-input-border bg-input/50 px-4 py-3.5 transition-colors hover:bg-input sm:flex-nowrap sm:px-5 ${
                         busy ? 'opacity-60' : ''
                       }`}
                     >
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-input-border bg-white text-royal">
                         <UploadIcon size={18} />
                       </span>
-                      <span className="min-w-0 flex-1">
+                      <span className="min-w-[calc(100%-3rem)] flex-1 sm:min-w-0">
                         <span className="block text-sm font-bold text-ink">
                           {/*
                             Not numbered, deliberately. The numbers elsewhere on
@@ -13005,7 +13051,7 @@ export function ApplyWizard() {
                         </span>
                       </span>
                       {files.length > 0 && (
-                        <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-s-green">
+                        <span className="ml-12 inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-s-green sm:ml-0">
                           <CheckIcon size={16} /> Uploaded
                         </span>
                       )}
@@ -13023,18 +13069,25 @@ export function ApplyWizard() {
                       />
                     </label>
 
+                    {/*
+                      On a phone each file is laid out as an Other Requirements
+                      row is: the name takes the first line and the size and
+                      actions wrap under it. In one row at 360px the name
+                      shrank to nothing and Remove ran past the screen's edge.
+                      The indent goes too below `sm`; it cost the row its room.
+                    */}
                     {files.length > 0 && (
-                      <ul className="mt-2 space-y-2 pl-4">
+                      <ul className="mt-2 space-y-2 sm:pl-4">
                         {files.map((f) => {
                           const removing = removingDoc === f.id
                           return (
                             <li
                               key={f.id}
-                              className={`flex items-center gap-3 rounded-lg border border-input-border bg-input/50 px-4 py-2.5 ${
+                              className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-input-border bg-input/50 px-3 py-2.5 sm:flex-nowrap sm:px-4 ${
                                 removing ? 'opacity-60' : ''
                               }`}
                             >
-                              <span className="min-w-0 flex-1 truncate text-sm text-ink">
+                              <span className="min-w-full flex-1 truncate text-sm text-ink sm:min-w-0">
                                 {f.name}
                               </span>
                               <span className="tnum shrink-0 text-xs text-ink-muted">

@@ -9,8 +9,10 @@ import { formatDate } from '../../lib/format'
  * 2026], kept in step with resources/views/pdf/occupancy.blade.php so the
  * website, the Print button and the downloaded PDF are one document. Left:
  * what was submitted, the requirements verified, and the recommendation.
- * Right: the certificate. The two pages sit side by side from `md` and stack
- * on a phone, where two columns of this text would be unreadable.
+ * Right: the certificate. The two pages sit side by side at every width, as
+ * the spread does; a narrower screen gets the spread scaled down whole
+ * (PermitDetailPage's ScaledSheet) rather than the pages stacked, which is
+ * what they did below `md` until the sheet stopped reflowing.
  *
  * Every value is this system's: No. is the permit number, the fee is the
  * OBO's share of the bill, the building permit number and date are the OBO's
@@ -49,7 +51,7 @@ export interface OccupancyCertificate {
 function Panel({ children }: { children: ReactNode }) {
   return (
     <div className="border-[9px] border-[#2a5db0] bg-white p-1 [print-color-adjust:exact]">
-      <div className="relative h-full border-[1.5px] border-ink px-4 py-5 sm:px-6">
+      <div className="relative h-full border-[1.5px] border-ink px-6 py-5">
         {(['left-1 top-1', 'right-1 top-1', 'bottom-1 left-1', 'bottom-1 right-1'] as const).map((pos) => (
           <span key={pos} aria-hidden="true" className={`absolute ${pos} h-2.5 w-2.5 rounded-full bg-[#6b5434]`} />
         ))}
@@ -110,7 +112,7 @@ export function OccupancySheet({
   ]
 
   return (
-    <div className="grid gap-3 text-ink md:grid-cols-2">
+    <div className="grid grid-cols-2 gap-3 text-ink">
       {/* ── Left page ───────────────────────────────────────────────── */}
       <Panel>
         <p className="ml-3 text-xs tracking-wide">NBC FORM NO. B-13</p>
@@ -120,7 +122,7 @@ export function OccupancySheet({
           <p className="text-[10px] tracking-wide">DATE SUBMITTED</p>
         </div>
 
-        <ul className="mt-4 grid gap-1.5 text-[10px] sm:grid-cols-[auto_auto] sm:justify-between">
+        <ul className="mt-4 grid grid-cols-[auto_auto] justify-between gap-1.5 text-[10px]">
           <li className="flex items-center gap-1.5 whitespace-nowrap">
             <Box on={ticked('Certificate of Completion')} /> CERTIFICATE OF COMPLETION
           </li>
@@ -156,14 +158,14 @@ export function OccupancySheet({
         <p className="mt-5 text-balance text-center text-[13px] font-bold">
           VERIFIED &amp; COMPLIED AS TO THE FOLLOWING REQUIREMENTS
         </p>
-        <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3">
+        <div className="mt-2 grid grid-cols-3 gap-x-3 gap-y-3">
           {requirements.map(([label, value]) => (
             <div key={label} className="text-center">
               <p className="tnum min-h-[1.2rem] border-b border-ink text-[11px] font-bold">{value || ' '}</p>
               <p className="mt-0.5 min-h-[1.6rem] text-[10px] font-bold uppercase leading-tight">{label}</p>
             </div>
           ))}
-          <div className="text-center sm:col-start-2">
+          <div className="col-start-2 text-center">
             <p className="min-h-[1.2rem] border-b border-ink text-[11px] font-bold">
               {cert.occ_other_requirement || ' '}
             </p>
@@ -189,12 +191,12 @@ export function OccupancySheet({
             aria-hidden="true"
             width={64}
             height={65}
-            className="h-14 w-auto sm:h-16"
+            className="h-16 w-auto"
           />
-          <div className="text-center sm:pr-10">
+          <div className="pr-10 text-center">
             <p className="text-[10px] tracking-wide">REPUBLIC OF THE PHILIPPINES</p>
-            <p className="text-xl tracking-wide sm:text-2xl">CITY OF MALABON</p>
-            <p className="text-xs tracking-wide sm:text-sm">OFFICE OF THE BUILDING OFFICIAL</p>
+            <p className="text-2xl tracking-wide">CITY OF MALABON</p>
+            <p className="text-sm tracking-wide">OFFICE OF THE BUILDING OFFICIAL</p>
           </div>
         </header>
         <h1 className="mt-2 text-balance text-center text-xl font-bold tracking-wide text-[#1b2f6e] lg:whitespace-nowrap lg:text-[1.6rem]">
@@ -242,7 +244,7 @@ export function OccupancySheet({
             <span className="shrink-0">NAME OF PROJECT</span>
             <Blank value={(cert.occ_project ?? cert.business_name)?.toUpperCase()} className="flex-1" />
           </p>
-          <p className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
+          <p className="flex items-end gap-2">
             <span className="shrink-0">USE OR CHARACTER OF OCCUPANCY</span>
             <Blank value={cert.occ_use?.toUpperCase()} className="min-w-[6rem] flex-1" />
             <span className="shrink-0">AREA</span>

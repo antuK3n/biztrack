@@ -401,8 +401,13 @@ export function ApplicationDetailPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
+      {/*
+        `pr-12` below lg keeps a long business name out from under the
+        notification bell, fixed to the canvas's top-right; the rule stays full
+        width. PageTitle leaves the same gap.
+      */}
       <div className="mb-5 border-b-2 border-ink/50 pb-2">
-        <h1 className="text-2xl font-bold text-ink">{app.business.name}</h1>
+        <h1 className="pr-12 text-2xl font-bold text-ink lg:pr-0">{app.business.name}</h1>
       </div>
 
       {banner && (

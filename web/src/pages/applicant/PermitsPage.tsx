@@ -58,10 +58,20 @@ export function PermitsPage() {
       <PageTitle
         right={
           groups.length > 0 && (
-            <SortFilter
-              sort={{ value: sort, options: SORTS, onChange: setSort }}
-              filter={{ value: filter, options: FILTERS, onChange: setFilter }}
-            />
+            /*
+              Each button keeps its label on one line, and Filter drops under
+              Sort when the two do not fit side by side. On a 360px phone
+              "Sort: Business name (A–Z)" broke after "(A–" with its chevrons
+              stranded beside the break. Reached from here because SortFilter
+              is shared and its other callers' labels are short; the selectors
+              touch only the two trigger buttons, never the menu inside.
+            */
+            <span className="[&>span>span>button]:whitespace-nowrap [&>span]:flex-wrap [&>span]:gap-y-2">
+              <SortFilter
+                sort={{ value: sort, options: SORTS, onChange: setSort }}
+                filter={{ value: filter, options: FILTERS, onChange: setFilter }}
+              />
+            </span>
           )
         }
       >
