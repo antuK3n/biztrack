@@ -169,7 +169,7 @@ export function OwnerDirectoryPage() {
                 aria-label="Previous page"
                 onClick={() => page > 1 && setPage(page - 1)}
                 aria-disabled={page <= 1 || loading || undefined}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                className="tap-44 flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
               >
                 ‹
               </button>
@@ -181,7 +181,7 @@ export function OwnerDirectoryPage() {
                 aria-label="Next page"
                 onClick={() => page < lastPage && setPage(page + 1)}
                 aria-disabled={page >= lastPage || loading || undefined}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                className="tap-44 flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
               >
                 ›
               </button>

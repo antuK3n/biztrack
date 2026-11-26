@@ -585,7 +585,7 @@ function StandardReports() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => update({ from: preset.from, to: preset.to })}
-                  className={`rounded-full border px-3.5 py-1 text-[12.5px] font-semibold transition-colors ${
+                  className={`tap-44 rounded-full border px-3.5 py-1 text-[12.5px] font-semibold transition-colors ${
                     active
                       ? 'border-royal bg-royal-tint text-royal'
                       : 'border-line bg-white text-ink-secondary hover:border-royal hover:text-royal'

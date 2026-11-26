@@ -471,7 +471,7 @@ function LetterView({
       <button
         type="button"
         onClick={onBack}
-        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-ink-secondary hover:text-ink"
+        className="tap-44 mb-4 inline-flex items-center gap-2 text-sm font-semibold text-ink-secondary hover:text-ink"
       >
         <ArrowLeftIcon size={18} /> Other Requirements
       </button>
@@ -1595,7 +1595,7 @@ export function RequestsPage() {
                       type="button"
                       onClick={() => setOpenId(r.id)}
                       aria-label={`${isOfficer && r.awaits_office ? 'Review' : 'View'} ${r.subject}`}
-                      className="shrink-0 rounded-full bg-royal px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-royal-hover"
+                      className="tap-44 shrink-0 rounded-full bg-royal px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-royal-hover"
                     >
                       {isOfficer && r.awaits_office ? 'Review' : 'View'}
                     </button>

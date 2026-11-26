@@ -2605,7 +2605,7 @@ function ReviewSheet({ onApproved }: { onApproved: () => void }) {
   const backLink = (
     <Link
       to="/staff/queue"
-      className="mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline"
+      className="tap-44 mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline"
     >
       <ArrowLeftIcon size={16} />
       Back to Manage Applications

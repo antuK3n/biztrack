@@ -224,7 +224,7 @@ export function OwnersPage() {
                             type="button"
                             onClick={() => setModal({ kind: 'owner-status', owner })}
                             aria-label={`Change the status of ${owner.name}`}
-                            className="rounded-full border border-transparent bg-royal px-4 py-1.5 text-xs font-semibold text-white hover:bg-royal-hover"
+                            className="tap-44 rounded-full border border-transparent bg-royal px-4 py-1.5 text-xs font-semibold text-white hover:bg-royal-hover"
                           >
                             Change status
                           </button>
@@ -232,7 +232,7 @@ export function OwnersPage() {
                             type="button"
                             onClick={() => setModal({ kind: 'owner-history', owner })}
                             aria-label={`Status history of ${owner.name}`}
-                            className="rounded-full border border-line bg-white px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
+                            className="tap-44 rounded-full border border-line bg-white px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
                           >
                             View status history
                           </button>
@@ -255,7 +255,7 @@ export function OwnersPage() {
                 aria-label="Previous page"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 aria-disabled={page <= 1 || loading || undefined}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                className="tap-44 flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
               >
                 ‹
               </button>
@@ -267,7 +267,7 @@ export function OwnersPage() {
                 aria-label="Next page"
                 onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
                 aria-disabled={page >= lastPage || loading || undefined}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                className="tap-44 flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
               >
                 ›
               </button>

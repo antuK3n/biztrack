@@ -359,7 +359,7 @@ export function PaymentHistory() {
                         type="button"
                         onClick={() => viewReceipt(p)}
                         disabled={receiptBusy?.id === p.id}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-royal px-4 py-1.5 text-xs font-semibold text-white hover:bg-royal-hover disabled:opacity-60"
+                        className="tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-royal px-4 py-1.5 text-xs font-semibold text-white hover:bg-royal-hover disabled:opacity-60"
                       >
                         <SearchIcon size={14} />
                         {receiptBusy?.id === p.id && receiptBusy.act === 'view'
@@ -371,7 +371,7 @@ export function PaymentHistory() {
                         onClick={() => downloadReceipt(p)}
                         disabled={receiptBusy?.id === p.id}
                         aria-label={`Save invoice ${p.reference_number} as a PDF`}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-royal px-4 py-1.5 text-xs font-semibold text-royal hover:bg-royal-tint disabled:opacity-60"
+                        className="tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-royal px-4 py-1.5 text-xs font-semibold text-royal hover:bg-royal-tint disabled:opacity-60"
                       >
                         <DownloadIcon size={14} />
                         {receiptBusy?.id === p.id && receiptBusy.act === 'save' ? 'Preparing…' : 'Save'}

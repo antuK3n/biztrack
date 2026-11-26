@@ -465,7 +465,7 @@ export function CustomReportBuilder() {
                   key={starter.key}
                   type="button"
                   onClick={() => load(starter.definition, null)}
-                  className="rounded-full border border-line bg-white px-3.5 py-1 text-[12.5px] font-semibold text-ink-secondary transition-colors hover:border-royal hover:text-royal"
+                  className="tap-44 rounded-full border border-line bg-white px-3.5 py-1 text-[12.5px] font-semibold text-ink-secondary transition-colors hover:border-royal hover:text-royal"
                 >
                   {starter.title}
                 </button>

@@ -349,7 +349,7 @@ export function PayPage() {
         <div className="mt-6 flex justify-center">
           <Link
             to={`/applications/${appId}`}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline"
+            className="tap-44 inline-flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline"
           >
             <ArrowLeftIcon size={16} /> Back to application
           </Link>
@@ -389,7 +389,7 @@ export function PayPage() {
     <div className="mx-auto max-w-2xl">
       <Link
         to={`/applications/${appId}`}
-        className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline"
+        className="tap-44 mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline"
       >
         <ArrowLeftIcon size={16} /> Back to application
       </Link>

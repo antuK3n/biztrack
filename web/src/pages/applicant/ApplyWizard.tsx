@@ -10446,7 +10446,7 @@ export function ApplyWizard() {
         <button
           type="button"
           onClick={() => setShowClear(true)}
-          className="shrink-0 text-sm font-semibold text-royal underline underline-offset-2 hover:text-royal-hover"
+          className="tap-44 shrink-0 text-sm font-semibold text-royal underline underline-offset-2 hover:text-royal-hover"
         >
           Clear All
         </button>
@@ -10474,10 +10474,15 @@ export function ApplyWizard() {
         it wraps as it always has. `relative` makes the row the containing
         block of each tick's sr-only "(complete)": absolutely positioned, it
         otherwise escaped the scrolling row and widened the page.
+
+        On a touch screen each pill answers across 44px (`tap-44`), and while
+        the row scrolls it has 8px above and below the pills: a scrolling row
+        clips what overhangs it, and without that room it cut each pill's
+        hit area back to the 30px drawn.
       */}
       <ol
         ref={sectionMapRef}
-        className="relative -mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+        className="relative -mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 max-sm:pointer-coarse:-mt-2 max-sm:pointer-coarse:mb-7 max-sm:pointer-coarse:py-2"
         aria-label="Application sections"
       >
         {sequence.map((p, i) => {
@@ -10506,7 +10511,7 @@ export function ApplyWizard() {
                 disabled={!opened || blocked || current}
                 aria-current={current ? 'step' : undefined}
                 title={blocked && opened ? 'Finish the sections before this one first.' : undefined}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`tap-44 flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   current
                     ? 'border-royal bg-royal text-white'
                     : opened && !blocked

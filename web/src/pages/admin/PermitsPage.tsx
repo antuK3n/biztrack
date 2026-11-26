@@ -356,7 +356,7 @@ function UploadsCell({ permit }: { permit: PermitRegisterRow }) {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-label={`${open ? 'Hide' : 'Show'} ${docs.length} uploaded requirement${docs.length === 1 ? '' : 's'} for ${permit.permit_number}`}
-        className={`inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-ink hover:border-royal hover:text-royal ${TAP_NARROW}`}
+        className={`tap-44 inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-ink hover:border-royal hover:text-royal ${TAP_NARROW}`}
       >
         <span aria-hidden="true" className="text-[10px] text-ink-muted">
           {open ? '▾' : '▸'}
@@ -1010,7 +1010,7 @@ export function PermitsPage({
                 <button
                   type="button"
                   onClick={() => setNamesOpen(true)}
-                  className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas"
+                  className="tap-44 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas"
                 >
                   Certificate names
                 </button>
@@ -1024,7 +1024,7 @@ export function PermitsPage({
                 // handler needs no guard — `reload` bumps a nonce and useAsync
                 // cancels the in-flight request.
                 aria-disabled={loading || undefined}
-                className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                className="tap-44 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
               >
                 Refresh
               </button>
@@ -1050,7 +1050,7 @@ export function PermitsPage({
           type="button"
           aria-pressed={mode === tab.value}
           onClick={() => setMode(tab.value)}
-          className={`rounded-full border px-5 py-1.5 text-sm font-semibold transition-colors ${
+          className={`tap-44 rounded-full border px-5 py-1.5 text-sm font-semibold transition-colors ${
             mode === tab.value
               ? 'border-royal bg-royal text-white'
               : 'border-line bg-white text-ink-secondary hover:border-royal hover:text-royal'
@@ -1233,7 +1233,7 @@ export function PermitsPage({
                               <button
                                 type="button"
                                 onClick={() => toggleSort(column.sort as PermitSort)}
-                                className="inline-flex items-center gap-1 rounded uppercase tracking-wider hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-royal"
+                                className="tap-44 inline-flex items-center gap-1 rounded uppercase tracking-wider hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-royal"
                               >
                                 {column.label}
                                 <span aria-hidden="true" className={active ? 'text-royal' : 'opacity-40'}>
@@ -1354,7 +1354,7 @@ export function PermitsPage({
                                 <Link
                                   to={ownerProfilePath(permit.business.owner_user_id)}
                                   aria-label={`${text}, view owner profile`}
-                                  className="font-semibold text-royal underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+                                  className="tap-44 font-semibold text-royal underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
                                 >
                                   {text}
                                 </Link>
@@ -1471,7 +1471,7 @@ export function PermitsPage({
                 // losing the control.
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 aria-disabled={page <= 1 || loading || undefined}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                className="tap-44 flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
               >
                 ‹
               </button>
@@ -1483,7 +1483,7 @@ export function PermitsPage({
                 aria-label="Next page"
                 onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
                 aria-disabled={page >= lastPage || loading || undefined}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                className="tap-44 flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
               >
                 ›
               </button>

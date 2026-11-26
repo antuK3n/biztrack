@@ -1268,7 +1268,7 @@ export function MessagesPage() {
         <button
           type="button"
           onClick={() => setParams({})}
-          className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-royal hover:bg-white/60 lg:hidden"
+          className="tap-44 flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-royal hover:bg-white/60 lg:hidden"
         >
           <ArrowLeftIcon size={18} aria-hidden="true" />
           Back
@@ -1352,7 +1352,7 @@ export function MessagesPage() {
         <button
           type="button"
           onClick={() => setParams({})}
-          className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-royal hover:bg-white/60 lg:hidden"
+          className="tap-44 flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-royal hover:bg-white/60 lg:hidden"
         >
           <ArrowLeftIcon size={18} aria-hidden="true" />
           Back

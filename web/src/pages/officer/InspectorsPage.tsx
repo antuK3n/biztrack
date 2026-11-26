@@ -159,7 +159,7 @@ export function InspectorsPage() {
                   run(async () => setProposal(await inspectorsApi.suggestAreas()), '')
                 }
                 aria-disabled={busy || active.length === 0}
-                className="rounded-full border border-line bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:border-royal hover:text-royal aria-disabled:opacity-50"
+                className="tap-44 rounded-full border border-line bg-white px-4 py-1.5 text-sm font-semibold text-ink hover:border-royal hover:text-royal aria-disabled:opacity-50"
               >
                 Divide the barangays
               </button>
@@ -301,7 +301,7 @@ export function InspectorsPage() {
             <button
               type="button"
               onClick={() => setProposal(null)}
-              className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas"
+              className="tap-44 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas"
             >
               Close
             </button>
@@ -651,7 +651,7 @@ function InspectorDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas"
+            className="tap-44 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas"
           >
             Cancel
           </button>
@@ -828,7 +828,7 @@ function LeaveDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas"
+            className="tap-44 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas"
           >
             Cancel
           </button>

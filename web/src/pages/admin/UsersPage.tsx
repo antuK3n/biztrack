@@ -255,7 +255,7 @@ function DetailsModal({
             <Link
               to={`${user.id}/reassign`}
               onClick={onClose}
-              className="whitespace-nowrap rounded-full border border-line bg-white px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
+              className="tap-44 whitespace-nowrap rounded-full border border-line bg-white px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
             >
               Reassign caseload
             </Link>
@@ -271,7 +271,7 @@ function DetailsModal({
             <button
               type="button"
               onClick={onSetStatus}
-              className="whitespace-nowrap rounded-full border border-line bg-white px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
+              className="tap-44 whitespace-nowrap rounded-full border border-line bg-white px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
             >
               Set account status
             </button>
@@ -1964,7 +1964,7 @@ export function UsersPage() {
                             // Transparent border, not no border: the outlined
                             // buttons beside it carry a 1px one, so without this
                             // the filled button stands 2px shorter than its row.
-                            className="whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
+                            className="tap-44 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
                           >
                             Reassign
                           </Link>
@@ -1991,14 +1991,14 @@ export function UsersPage() {
                           type="button"
                           onClick={() => setModal({ kind: 'details', user })}
                           aria-label={`Activity log for ${fullName(user)}`}
-                          className="whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
+                          className="tap-44 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
                         >
                           Activity log
                         </button>
                         <button
                           type="button"
                           onClick={() => setModal({ kind: 'edit', user })}
-                          className="whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
+                          className="tap-44 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas"
                         >
                           Edit
                         </button>
@@ -2035,7 +2035,7 @@ export function UsersPage() {
                               ? 'The only super admin cannot be deactivated — no other account can manage accounts.'
                               : undefined
                           }
-                          className="whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-white"
+                          className="tap-44 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-white"
                         >
                           {user.is_active ? 'Deactivate' : 'Activate'}
                         </button>
@@ -2065,7 +2065,7 @@ export function UsersPage() {
                  */
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 aria-disabled={page <= 1 || loading || undefined}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                className="tap-44 flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
               >
                 ‹
               </button>
@@ -2077,7 +2077,7 @@ export function UsersPage() {
                 aria-label="Next page"
                 onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
                 aria-disabled={page >= lastPage || loading || undefined}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                className="tap-44 flex h-7 w-7 items-center justify-center rounded-md border border-line text-sm text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
               >
                 ›
               </button>

@@ -126,7 +126,11 @@ export function OfficeHome() {
                 onClick={(e) => {
                   if (active) e.preventDefault()
                 }}
-                className={`-mb-px shrink-0 border-b-2 px-1 pb-2 text-[15px] font-semibold transition-colors ${
+                // `pt-3` on a touch screen: the tab answers a press across
+                // 44px rather than the 31px of its label and underline. Padding
+                // and not `tap-44`'s overlay, because this row scrolls and a
+                // scrolling row clips anything that overhangs it.
+                className={`-mb-px shrink-0 border-b-2 px-1 pb-2 text-[15px] font-semibold transition-colors pointer-coarse:pt-3 ${
                   active ? 'border-royal text-royal' : 'border-transparent text-ink-secondary hover:text-royal'
                 }`}
               >
@@ -160,7 +164,7 @@ export function OfficeHome() {
                   onClick={(e) => {
                     if (active) e.preventDefault()
                   }}
-                  className={`rounded-md px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
+                  className={`tap-44 rounded-md px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
                     active ? 'bg-royal-tint text-royal shadow-card' : 'text-ink-secondary hover:text-royal'
                   }`}
                 >

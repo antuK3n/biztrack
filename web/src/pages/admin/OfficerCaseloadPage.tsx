@@ -528,7 +528,7 @@ export function OfficerCaseloadPage() {
       <Link
         to="../.."
         relative="path"
-        className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline"
+        className="tap-44 mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline"
       >
         <ArrowLeftIcon size={16} /> Back to Officer Assignment
       </Link>

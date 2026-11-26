@@ -1483,7 +1483,7 @@ function QueueRow({
               type="button"
               onClick={() => onClaim(item)}
               aria-disabled={claiming || undefined}
-              className="ml-auto rounded-full bg-royal px-4 py-1.5 text-xs font-semibold text-white hover:bg-royal-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+              className="tap-44 ml-auto rounded-full bg-royal px-4 py-1.5 text-xs font-semibold text-white hover:bg-royal-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
             >
               {claiming ? 'Assigning…' : 'Assign to Me'}
             </button>
@@ -1506,7 +1506,7 @@ function QueueRow({
               type="button"
               onClick={() => onRelease(item)}
               aria-disabled={claiming || undefined}
-              className="ml-auto rounded-full border border-line px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+              className="tap-44 ml-auto rounded-full border border-line px-4 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
             >
               {claiming ? 'Releasing…' : 'Unassign from me'}
             </button>

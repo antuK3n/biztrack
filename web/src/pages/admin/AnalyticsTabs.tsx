@@ -103,7 +103,7 @@ export function AnalyticsTabs() {
           to={portalPath(portal, tab.to)}
           end={tab.end}
           className={({ isActive }) =>
-            `rounded-full border px-5 py-1.5 text-sm font-semibold transition-colors ${
+            `tap-44 rounded-full border px-5 py-1.5 text-sm font-semibold transition-colors ${
               isActive
                 ? 'border-royal bg-royal text-white'
                 : 'border-line bg-white text-ink-secondary hover:border-royal hover:text-royal'

@@ -201,7 +201,7 @@ function PermitDownloadButton({
       // stopped by the guard at the top of `download` instead.
       aria-disabled={busy}
       aria-label={failed ? `Download failed for ${label}. Try again` : `Download ${label} as PDF`}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal ${
+      className={`tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal ${
         muted
           ? 'border border-line bg-white text-ink-secondary hover:border-royal hover:text-royal'
           : 'bg-royal text-white hover:bg-royal-hover'

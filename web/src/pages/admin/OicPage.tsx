@@ -401,7 +401,7 @@ export function OicPage() {
       <Link
         to="../users"
         relative="path"
-        className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline"
+        className="tap-44 mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline"
       >
         <ArrowLeftIcon size={16} /> Back to Officer Assignment
       </Link>
@@ -604,7 +604,7 @@ export function OicPage() {
                       <button
                         type="button"
                         onClick={() => setReassigning(row)}
-                        className="rounded-full border border-transparent bg-royal px-4 py-1.5 text-xs font-semibold text-white hover:bg-royal-hover"
+                        className="tap-44 rounded-full border border-transparent bg-royal px-4 py-1.5 text-xs font-semibold text-white hover:bg-royal-hover"
                       >
                         Reassign
                       </button>
