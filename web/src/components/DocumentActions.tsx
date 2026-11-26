@@ -89,7 +89,7 @@ export function DocumentActions({ id, filename, label }: DocumentActionsProps) {
           onClick={view}
           disabled={busy !== null}
           aria-label={`View ${name}`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas disabled:opacity-60"
+          className="tap-44 inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-canvas disabled:opacity-60"
         >
           <EyeIcon size={14} />
           {busy === 'view' ? 'Opening…' : 'View'}
@@ -99,7 +99,7 @@ export function DocumentActions({ id, filename, label }: DocumentActionsProps) {
           onClick={save}
           disabled={busy !== null}
           aria-label={`Download ${name}`}
-          className="inline-flex items-center gap-1.5 rounded-md bg-royal px-3 py-1.5 text-xs font-semibold text-white hover:bg-royal-hover disabled:opacity-60"
+          className="tap-44 inline-flex items-center gap-1.5 rounded-md bg-royal px-3 py-1.5 text-xs font-semibold text-white hover:bg-royal-hover disabled:opacity-60"
         >
           <DownloadIcon size={14} />
           {busy === 'download' ? 'Saving…' : 'Download'}

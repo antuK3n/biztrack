@@ -200,6 +200,28 @@
     outline: none;
   }
 
+  /*
+   * ── A box to type in is 40px tall on a touch screen ──────────────────────
+   *
+   * The forms' boxes are 38px (`inputCls`, tightened on the client's
+   * instruction to take the forms in), the lists' search boxes the same, and
+   * a few page-size selects 29px. Under a finger each came up short of the
+   * 40px it was measured against at 360px. A box cannot carry the invisible
+   * hit area the buttons use (`tap-44` below: an input draws no ::after), so
+   * here the box itself grows, by 2px for most of them and only where the
+   * pointer is coarse; a desktop keeps the density it was tightened to.
+   *
+   * In the base layer, so any box that sets its own height still wins when
+   * that height is larger. Checkboxes, radios, ranges and file pickers are
+   * left alone: they are not boxes, and their labels carry the target.
+   */
+  @media (pointer: coarse) {
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden'], [type='color']),
+    select {
+      min-height: 2.5rem;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -207,6 +229,49 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/*
+ * ── `tap-44`: a 44px hit area on a touch screen, and nothing else moves ─────
+ *
+ * Measured at 360px with touch emulated (26 November 2026), 1,566 controls
+ * across the app were shorter or narrower than 40px: the notices' 24px close
+ * button, the 20px Sort and Filter, 30px table pills, a 16px "how is this
+ * measured". Apple asks 44pt and Android 48dp, and a phone is what most
+ * owners file from.
+ *
+ * Growing the controls themselves would have moved every row they sit in, and
+ * the client has spent weeks having that space taken out. So this draws an
+ * invisible box, centred on the control, at least 44px each way. A press on it
+ * is a press on the control (a pseudo-element is part of its element when the
+ * browser decides what was hit), and it takes no room in the layout.
+ *
+ * Only under `pointer: coarse`. A desktop with a mouse — zoomed or not — gets
+ * no box at all, so a pointer that can hit a 20px target is not handed a 44px
+ * one that reaches over its neighbours.
+ *
+ * The box is positioned against the control, so the control is made
+ * `relative` unless it is already positioned. Two places it does not work:
+ * a control that clips its own overflow (`truncate`, `overflow-hidden`), which
+ * clips the box with it — those take padding and an equal negative margin
+ * instead — and two controls closer than the box is wide, where the later one
+ * would take presses meant for the first.
+ */
+@utility tap-44 {
+  @media (pointer: coarse) {
+    &:not([class*='absolute'], [class*='fixed'], [class*='sticky']) {
+      position: relative;
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      translate: -50% -50%;
     }
   }
 }

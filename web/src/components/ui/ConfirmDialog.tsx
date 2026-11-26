@@ -77,7 +77,7 @@ export function ConfirmDialog({
             type="button"
             onClick={close}
             aria-disabled={busy}
-            className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas aria-disabled:opacity-60"
+            className="tap-44 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-secondary hover:bg-canvas aria-disabled:opacity-60"
           >
             {cancelLabel}
           </button>
@@ -89,7 +89,7 @@ export function ConfirmDialog({
             }}
             aria-disabled={busy}
             aria-busy={busy || undefined}
-            className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white aria-disabled:opacity-70 ${
+            className={`tap-44 inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white aria-disabled:opacity-70 ${
               danger ? 'bg-s-red hover:bg-s-red-deep' : 'bg-royal hover:bg-royal-hover'
             }`}
           >

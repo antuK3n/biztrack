@@ -107,7 +107,7 @@ export function OfficeHoursNotice({ audience, className = '' }: { audience: 'own
         type="button"
         onClick={dismiss}
         aria-label="Dismiss the office hours notice"
-        className="-m-1 shrink-0 rounded p-1 text-ink-muted hover:bg-canvas hover:text-ink"
+        className="tap-44 -m-1 shrink-0 rounded p-1 text-ink-muted hover:bg-canvas hover:text-ink"
       >
         <XIcon size={16} />
       </button>

@@ -363,7 +363,9 @@ export function FilterPills<T extends string>({
              * it. Flipped on 19 September 2026 across all nine FilterPills
              * sites at the client's request.
              */
-            className={`rounded-full border-2 border-royal px-5 py-1.5 text-sm font-semibold transition-colors ${
+            // 36px drawn, 44px to a finger (`tap-44`, index.css); the 10px gap
+            // keeps wrapped rows' hit boxes apart.
+            className={`tap-44 rounded-full border-2 border-royal px-5 py-1.5 text-sm font-semibold transition-colors ${
               active
                 ? 'bg-royal text-white'
                 : 'bg-white text-royal hover:bg-royal-tint'
@@ -629,7 +631,12 @@ function SortFilterMenuPanel({
                      */
                     if (!dateRange && !fields?.length) onClose()
                   }}
-                  className={`w-full rounded-md px-3 py-1.5 text-left text-sm ${
+                  /*
+                    40px a row on a touch screen. The options touch one
+                    another, so a hit box drawn past each would take presses
+                    meant for the next; the rows themselves grow instead.
+                  */
+                  className={`w-full rounded-md px-3 py-1.5 text-left text-sm pointer-coarse:py-2.5 ${
                     active ? 'bg-royal-tint font-semibold text-royal' : 'text-ink hover:bg-canvas'
                   }`}
                 >
@@ -804,12 +811,16 @@ export function SortFilter({
    * (A–Z)" broke after "(A–" with its chevrons stranded beside the break. My
    * Permits fixed that for itself with selectors reaching into this
    * component; it belongs here, where every list gets it.
+   *
+   * On a touch screen each button answers a press across 44px of height, not
+   * the 20px of its text (`tap-44`, index.css), and the two sit 24px apart
+   * once Filter has wrapped, so neither box reaches over the other button.
    */
   const trigger =
-    'inline-flex items-center gap-1 whitespace-nowrap rounded px-1 hover:text-ink'
+    'tap-44 inline-flex items-center gap-1 whitespace-nowrap rounded px-1 hover:text-ink'
 
   return (
-    <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-secondary">
+    <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-secondary pointer-coarse:gap-y-6">
       {sort && (
         <span className="relative">
           <button
@@ -965,6 +976,11 @@ export function StatusCard({
  * control about 38px tall, which is still a comfortable pointer and touch
  * target; another step would buy a few more pixels and start costing people
  * on phones, and WCAG 2.1 AA operability is not negotiable against density.
+ */
+/*
+ * On a touch screen the box is 40px, not 38: index.css gives every text box
+ * and select a 40px minimum under `pointer: coarse`, two pixels a mouse never
+ * sees. See the note there.
  */
 export const inputCls =
   'w-full rounded-lg border border-input-border bg-input px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-royal'

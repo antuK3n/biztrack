@@ -138,7 +138,7 @@ export function MetricInfo({ definition }: { definition: MetricDefinition | unde
           setPinned((was) => !was)
           setOpen((was) => !was || !pinned)
         }}
-        className="ml-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-line text-[10px] font-semibold leading-none text-ink-muted transition-colors hover:border-royal hover:text-royal focus:outline-none focus-visible:ring-2 focus-visible:ring-royal aria-expanded:border-royal aria-expanded:text-royal"
+        className="tap-44 ml-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-line text-[10px] font-semibold leading-none text-ink-muted transition-colors hover:border-royal hover:text-royal focus:outline-none focus-visible:ring-2 focus-visible:ring-royal aria-expanded:border-royal aria-expanded:text-royal"
       >
         {/* Decorative: the accessible name is on the button. */}
         <span aria-hidden="true">i</span>

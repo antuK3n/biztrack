@@ -106,7 +106,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors duration-150 hover:bg-shell hover:text-ink"
+            className="tap-44 -mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors duration-150 hover:bg-shell hover:text-ink"
           >
             <XIcon size={20} />
           </button>
