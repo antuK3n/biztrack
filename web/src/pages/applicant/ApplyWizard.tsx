@@ -5203,6 +5203,24 @@ export function ApplyWizard() {
   const isLast = stepIndex === sequence.length - 1
 
   /*
+   * The section map is one sideways-scrolling row on a phone (see the <ol>),
+   * so the current section is brought into it whenever it changes — and once
+   * the form has loaded, when the list first appears. `scrollLeft` on the row
+   * itself rather than `scrollIntoView`, which would scroll the page as well.
+   * A row that is not scrolling (sm and up, where it wraps) has nothing to
+   * move, so this does nothing there.
+   */
+  const sectionMapRef = useRef<HTMLOListElement>(null)
+  const sectionMapReady = !refs.loading && !hydrating
+  useEffect(() => {
+    const row = sectionMapRef.current
+    const pill = row?.querySelector<HTMLElement>('[aria-current="step"]')?.closest('li')
+    if (!row || !pill || row.scrollWidth <= row.clientWidth) return
+    // Centred, so the sections either side show there is more to scroll to.
+    row.scrollLeft = pill.offsetLeft - (row.clientWidth - pill.offsetWidth) / 2
+  }, [stepIndex, sectionMapReady])
+
+  /*
    * ── A line of business the zone under the pin clearly does not allow ─────
    *
    * Ken, 5 October 2026: the lot's zone comes from the pin, and an owner whose
@@ -10442,7 +10460,20 @@ export function ApplyWizard() {
       */}
 
       {/* ── Full section map: every step this application requires ─────── */}
-      <ol className="mb-8 flex flex-wrap gap-2" aria-label="Application sections">
+      {/*
+        One row that scrolls sideways below `sm`, running to the screen's
+        edges. Wrapped, the six pills took six rows — about 200px of a 740px
+        phone — before the form began. The row keeps every section and every
+        tick, and keeps the current one in view (`sectionMapRef`). From `sm`
+        it wraps as it always has. `relative` makes the row the containing
+        block of each tick's sr-only "(complete)": absolutely positioned, it
+        otherwise escaped the scrolling row and widened the page.
+      */}
+      <ol
+        ref={sectionMapRef}
+        className="relative -mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+        aria-label="Application sections"
+      >
         {sequence.map((p, i) => {
           /*
            * The phase IS the key, `office:CODE` included. That synthetic
@@ -10462,14 +10493,14 @@ export function ApplyWizard() {
           // tick with it and a section skipped over never gets one.
           const done = opened && stepComplete[i]
           return (
-            <li key={key}>
+            <li key={key} className="shrink-0">
               <button
                 type="button"
                 onClick={() => void goTo(i)}
                 disabled={!opened || blocked || current}
                 aria-current={current ? 'step' : undefined}
                 title={blocked && opened ? 'Finish the sections before this one first.' : undefined}
-                className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   current
                     ? 'border-royal bg-royal text-white'
                     : opened && !blocked
