@@ -139,13 +139,20 @@ const ACTIONS_PIN = 'md:sticky md:left-0'
 const AFTER_ACTIONS = 'left-0 md:left-[8.5rem]'
 const LEAD_NARROW = 'max-md:w-0 max-md:whitespace-normal'
 /*
- * The rule down the identifier's right edge, drawn inside the cell. It was a
+ * The rule down the identifier's right edge, drawn by the cell. It was a
  * `border-r`, and a table's borders are collapsed (Tailwind's preflight), so
  * the line belonged to the grid rather than to the pinned cell: it showed at
  * rest and scrolled away with the columns the moment the table moved, leaving
  * the rows sliding under the pinned column with nothing to mark its edge.
+ *
+ * So the border stays, transparent, for the 1px of width it always took, and
+ * a 1px `::after` paints the line in the border's own place; the cell is
+ * sticky, so the line travels with it. An inset shadow did the same job one
+ * pixel to the left without the border's width, which moved every column of
+ * the desktop register half a pixel — this keeps the desktop drawn exactly as
+ * it was (checked pixel for pixel against the earlier build at 1440px).
  */
-const PIN_EDGE = 'shadow-[inset_-1px_0_0_var(--color-line)]'
+const PIN_EDGE = "border-r border-transparent after:absolute after:inset-y-0 after:-right-px after:w-px after:bg-line after:content-['']"
 const TAP_NARROW = 'max-md:min-h-10'
 const PAGE_SIZE_KEY = 'biztrack.permits.pageSize'
 
