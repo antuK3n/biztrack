@@ -796,8 +796,20 @@ export function SortFilter({
     </>
   )
 
+  /*
+   * ── On a narrow screen ──────────────────────────────────────────────────
+   *
+   * Each button keeps its label on one line, and Filter drops under Sort when
+   * the two do not fit side by side. On a 360px phone "Sort: Business name
+   * (A–Z)" broke after "(A–" with its chevrons stranded beside the break. My
+   * Permits fixed that for itself with selectors reaching into this
+   * component; it belongs here, where every list gets it.
+   */
+  const trigger =
+    'inline-flex items-center gap-1 whitespace-nowrap rounded px-1 hover:text-ink'
+
   return (
-    <span className="flex items-center gap-4 text-sm text-ink-secondary">
+    <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-secondary">
       {sort && (
         <span className="relative">
           <button
@@ -805,9 +817,7 @@ export function SortFilter({
             aria-haspopup="listbox"
             aria-expanded={openMenu === 'sort'}
             onClick={() => setOpenMenu(openMenu === 'sort' ? null : 'sort')}
-            className={`inline-flex items-center gap-1 rounded px-1 hover:text-ink ${
-              openMenu === 'sort' ? 'text-ink' : ''
-            }`}
+            className={`${trigger} ${openMenu === 'sort' ? 'text-ink' : ''}`}
           >
             {sortInner}
           </button>
@@ -823,9 +833,7 @@ export function SortFilter({
             aria-haspopup="listbox"
             aria-expanded={openMenu === 'filter'}
             onClick={() => setOpenMenu(openMenu === 'filter' ? null : 'filter')}
-            className={`inline-flex items-center gap-1 rounded px-1 hover:text-ink ${
-              openMenu === 'filter' || filterActive ? 'font-semibold text-royal' : ''
-            }`}
+            className={`${trigger} ${openMenu === 'filter' || filterActive ? 'font-semibold text-royal' : ''}`}
           >
             {filterInner}
           </button>
