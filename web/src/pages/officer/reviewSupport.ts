@@ -1,10 +1,26 @@
 import { api } from '../../lib/api'
 
 /*
- * Two small things the officer's filing view needs and nothing else reads,
- * kept beside it rather than in lib/resources.ts (which several people edit
- * at once).
+ * Small things the officer's filing view needs and nothing else reads, kept
+ * beside it rather than in lib/resources.ts (which several people edit at
+ * once).
  */
+
+/**
+ * How much of the window the review page's sticky bar covers: its height
+ * while it is pinned, and 0 when it is not.
+ *
+ * It is pinned except on a window 500px tall or less, where it scrolls with
+ * the page (see the bar's note in ReviewPage). The jump bar and the search
+ * both scroll a target to just below it, and measuring a bar that has
+ * scrolled away would land them a whole bar's height short.
+ */
+export function stickyBarHeight(): number {
+  const bar = document.querySelector<HTMLElement>('[data-review-sticky]')
+  if (!bar || getComputedStyle(bar).position !== 'sticky') return 0
+
+  return bar.getBoundingClientRect().height
+}
 
 /**
  * The three Edit-mode groups, as the API enforces them.

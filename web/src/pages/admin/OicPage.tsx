@@ -16,6 +16,7 @@ import {
   inputCls,
 } from '../../components/ui/Proto'
 import { ArrowLeftIcon, UsersIcon } from '../../components/icons'
+import { PIN_CELL, PIN_HEAD, SCROLL_REGION } from './pinnedColumn'
 
 /*
  * Officer in Charge — the super admin's register of who holds what.
@@ -493,11 +494,17 @@ export function OicPage() {
         />
       ) : (
         <ProtoCard>
-          <div className="overflow-x-auto">
+          {/* Below 1280px it scrolls sideways with Business pinned; see pinnedColumn.ts. */}
+          <div
+            className={SCROLL_REGION}
+            tabIndex={0}
+            role="region"
+            aria-label="Assignments, scrolls sideways"
+          >
             <table className="w-full min-w-[62rem] text-left text-sm">
               <thead>
                 <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  <th className="px-5 py-3">Business</th>
+                  <th className={`px-5 py-3 ${PIN_HEAD}`}>Business</th>
                   <th className="px-5 py-3">Business No.</th>
                   <th className="px-5 py-3">Office</th>
                   <th className="px-5 py-3">Officer in charge</th>
@@ -519,9 +526,18 @@ export function OicPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} className="border-t border-line align-top">
-                    <td className="px-5 py-3.5 font-semibold text-ink">{nameOf(row)}</td>
-                    {/* The BAN, as everywhere else an office reads a filing (3 November 2026). */}
-                    <td className="tnum px-5 py-3.5 text-ink-secondary">{row.business?.ban ?? row.tracking_id ?? '—'}</td>
+                    <td className={`px-5 py-3.5 font-semibold text-ink ${PIN_CELL}`}>{nameOf(row)}</td>
+                    {/*
+                      The BAN, as everywhere else an office reads a filing (3
+                      November 2026). One line wherever the table scrolls:
+                      squeezed, it broke at its hyphens into "BP-" / "2026-" /
+                      "0078", which reads as three numbers rather than one.
+                      Not from 1280px, where the table has no scroll and the
+                      card is the limit: the eight columns already sit at their
+                      narrowest there, and a one-line BAN would push the table
+                      14px past the card at 1440.
+                    */}
+                    <td className="tnum px-5 py-3.5 text-ink-secondary max-xl:whitespace-nowrap">{row.business?.ban ?? row.tracking_id ?? '—'}</td>
                     <td className="px-5 py-3.5 text-ink-secondary">{row.office?.name ?? '—'}</td>
                     <td className="px-5 py-3.5">
                       {row.officer ? (

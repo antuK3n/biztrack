@@ -13,6 +13,7 @@ import { BUSINESS_STATUS, genericStatusTone } from '../../lib/status'
 import type { OwnerProfile, OwnerProfileEvent } from '../../lib/types'
 import { useAsync } from '../../lib/useAsync'
 import { STATUS_TONES } from './permitStatusTones'
+import { PIN_CELL, PIN_EDGE, PIN_HEAD, SCROLL_REGION } from './pinnedColumn'
 
 /*
  * ── One owner, on one screen ───────────────────────────────────────────────
@@ -56,6 +57,14 @@ const FILING_TONES: Record<string, ChipTone> = {
   progress: 'tint-purple',
   neutral: 'tint-gray',
 }
+
+/*
+ * Every register on this page — filings, payments, fees, each business's
+ * permits — scrolls sideways inside its card below 1280px with its first
+ * column (tracking ID, payment reference, certificate) pinned; see
+ * pinnedColumn.ts. A business's permits have a header at 60% canvas rather
+ * than 50%, so its pinned heading takes that tint's solid equivalent.
+ */
 
 /*
  * ── The page shows the latest; "View all" opens the rest in a modal ────────
@@ -401,6 +410,7 @@ function BusinessList({ businesses }: { businesses: OwnerProfile['businesses'] }
 function FilingsTable({ filings }: { filings: OwnerProfile['filings'] }) {
   return (
     <Table
+      label="Filings"
       head={['Tracking ID', 'Business', 'Status', 'Filed']}
       rows={filings.map((f) => ({
         key: f.id,
@@ -438,6 +448,7 @@ function FilingsTable({ filings }: { filings: OwnerProfile['filings'] }) {
 function FeesTable({ fees }: { fees: NonNullable<OwnerProfile['fees']> }) {
   return (
     <Table
+      label="Fees"
       head={['Tracking ID', 'Business', 'Paid', 'Your fee']}
       alignLastRight
       rows={fees.map((f) => ({
@@ -529,11 +540,16 @@ function BusinessBlock({
         {business.permits.length === 0 ? (
           <p className="pl-7 text-sm text-ink-muted">No permit issued yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-line">
+          <div
+            className={`${SCROLL_REGION} rounded-lg border border-line`}
+            tabIndex={0}
+            role="region"
+            aria-label={`Permits of ${business.name}, scrolls sideways`}
+          >
             <table className="w-full min-w-[34rem] text-left text-sm">
               <thead>
                 <tr className="bg-canvas/60 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  <th scope="col" className="px-3.5 py-2">
+                  <th scope="col" className={`px-3.5 py-2 ${PIN_EDGE} max-xl:bg-[#e3e9f3]`}>
                     Permit
                   </th>
                   <th scope="col" className="px-3.5 py-2">
@@ -552,7 +568,7 @@ function BusinessBlock({
                   const past = p.status === 'superseded'
                   return (
                     <tr key={p.id} className={`border-t border-line ${past ? 'text-ink-muted' : ''}`}>
-                      <td className="px-3.5 py-2">
+                      <td className={`px-3.5 py-2 ${PIN_CELL}`}>
                         <span className={`block font-semibold ${past ? '' : 'text-ink'}`}>
                           {p.type_name ?? 'Permit'}
                         </span>
@@ -1025,11 +1041,11 @@ function PaymentsTable({ payments }: { payments: ProfilePayment[] }) {
   const [openId, setOpenId] = useState<number | null>(null)
 
   return (
-    <div className="overflow-x-auto">
+    <div className={SCROLL_REGION} tabIndex={0} role="region" aria-label="Payments, scrolls sideways">
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-            <th scope="col" className="whitespace-nowrap px-4 py-2.5">
+            <th scope="col" className={`whitespace-nowrap px-4 py-2.5 ${PIN_HEAD}`}>
               Reference
             </th>
             <th scope="col" className="whitespace-nowrap px-4 py-2.5">
@@ -1072,7 +1088,7 @@ function PaymentRows({ payment: p, open, onToggle }: { payment: ProfilePayment; 
         }}
         className={`text-ink-secondary ${hasBreakdown ? 'cursor-pointer hover:bg-royal-tint/40' : ''} ${open ? 'bg-royal-tint/30' : ''}`}
       >
-        <td className="px-4 py-2.5 align-middle">
+        <td className={`px-4 py-2.5 align-middle ${PIN_CELL}`}>
           {hasBreakdown ? (
             <button
               type="button"
@@ -1272,22 +1288,27 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 function Table({
+  label,
   head,
   rows,
   alignLastRight = false,
 }: {
+  /** What the rows are, for the scroll box's accessible name. */
+  label: string
   head: string[]
   rows: { key: number; cells: ReactNode[] }[]
   alignLastRight?: boolean
 }) {
   const right = (i: number) => (alignLastRight && i === head.length - 1 ? 'text-right' : '')
+  // The first column names the row (a tracking ID in both tables), so it is the one pinned.
+  const pin = (i: number, kind: string) => (i === 0 ? kind : '')
   return (
-    <div className="overflow-x-auto">
+    <div className={SCROLL_REGION} tabIndex={0} role="region" aria-label={`${label}, scrolls sideways`}>
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
             {head.map((h, i) => (
-              <th key={h} scope="col" className={`whitespace-nowrap px-4 py-2.5 ${right(i)}`}>
+              <th key={h} scope="col" className={`whitespace-nowrap px-4 py-2.5 ${right(i)} ${pin(i, PIN_HEAD)}`}>
                 {h}
               </th>
             ))}
@@ -1297,7 +1318,7 @@ function Table({
           {rows.map((r) => (
             <tr key={r.key} className="border-t border-line text-ink-secondary">
               {r.cells.map((c, i) => (
-                <td key={i} className={`px-4 py-2.5 align-middle ${right(i)}`}>
+                <td key={i} className={`px-4 py-2.5 align-middle ${right(i)} ${pin(i, PIN_CELL)}`}>
                   {c}
                 </td>
               ))}

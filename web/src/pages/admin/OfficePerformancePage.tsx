@@ -12,6 +12,7 @@ import type {
 } from '../../lib/types'
 import { AnalyticsTabs } from './AnalyticsTabs'
 import { ComputedAt } from './ComputedAt'
+import { PIN_CELL, SCROLL_REGION } from './pinnedColumn'
 
 /*
  * Office Performance — all six offices on one screen (issue #102).
@@ -157,7 +158,8 @@ function OfficeRow({ office }: { office: OfficePerformanceRow }) {
 
   return (
     <tr className="border-b border-line/60 last:border-0 align-top">
-      <th scope="row" className="px-4 py-3 text-left font-normal">
+      {/* Pinned below 1280px while the figures scroll under it (pinnedColumn.ts). */}
+      <th scope="row" className={`px-4 py-3 text-left font-normal ${PIN_CELL}`}>
         <span className="block whitespace-nowrap text-[14px] font-bold text-ink">{office.code}</span>
         <span className="block text-[11px] leading-snug text-ink-muted">{office.name}</span>
       </th>
@@ -258,7 +260,12 @@ function OfficeTable({ offices }: { offices: OfficePerformanceRow[] }) {
        * would wrap into unreadable stacks. The card, and therefore the page,
        * stays the width of the screen.
        */}
-      <div className="overflow-x-auto">
+      <div
+        className={SCROLL_REGION}
+        tabIndex={0}
+        role="region"
+        aria-label="Offices compared, scrolls sideways"
+      >
         <table className="w-full min-w-[46rem] text-left">
           <caption className="sr-only">
             Each office&rsquo;s finished reviews, open caseload, working days held and holds that
@@ -266,7 +273,8 @@ function OfficeTable({ offices }: { offices: OfficePerformanceRow[] }) {
           </caption>
           <thead>
             <tr className="border-b border-line text-[10px] uppercase tracking-wide text-ink-muted">
-              <th scope="col" className="px-4 py-2.5 font-semibold">
+              {/* Narrower on a phone: the name wraps, and the figures get the width. */}
+              <th scope="col" className={`px-4 py-2.5 font-semibold max-sm:w-[8.5rem] ${PIN_CELL}`}>
                 Office
               </th>
               <th scope="col" className="px-4 py-2.5 text-right font-semibold">

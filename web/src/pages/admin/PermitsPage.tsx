@@ -116,9 +116,37 @@ const PAGE_SIZES = [10, 25, 50, 100, 0] as const
 const ALL_ROWS = 5000
 const DEFAULT_PAGE_SIZE = 10
 
-/** The pinned Actions column's width, and the BAN's offset beside it. */
+/*
+ * ── What stays pinned, by width ─────────────────────────────────────────────
+ *
+ * From `md` (768px) up, Actions and the lead identifier are both pinned, as
+ * the client asked (3 November 2026). Below it they cannot both be: the two
+ * columns came to 322px, and a 360px phone's card is 328px wide, so the
+ * scrolling part of the table was a 6px slit and nothing past the BAN could
+ * ever be brought on screen. At 576px (a desktop at 250%) it was 222px.
+ *
+ * So below `md` only the identifier is pinned, at the left edge, and Actions
+ * is an ordinary first column: it is what the row shows before any scroll,
+ * and it slides under the identifier once the reader scrolls sideways. The
+ * identifier's heading may wrap there too (`LEAD_NARROW`), which takes the
+ * BAN column from 194px to the width of the BAN itself.
+ *
+ * The row's buttons are 40px tall below `md` (`TAP_NARROW`): at 24px they
+ * were hard to hit with a finger. The desktop keeps its compact pills.
+ */
 const ACTIONS_CELL = 'w-[8.5rem] min-w-[8.5rem] max-w-[8.5rem]'
-const AFTER_ACTIONS = 'left-[8.5rem]'
+const ACTIONS_PIN = 'md:sticky md:left-0'
+const AFTER_ACTIONS = 'left-0 md:left-[8.5rem]'
+const LEAD_NARROW = 'max-md:w-0 max-md:whitespace-normal'
+/*
+ * The rule down the identifier's right edge, drawn inside the cell. It was a
+ * `border-r`, and a table's borders are collapsed (Tailwind's preflight), so
+ * the line belonged to the grid rather than to the pinned cell: it showed at
+ * rest and scrolled away with the columns the moment the table moved, leaving
+ * the rows sliding under the pinned column with nothing to mark its edge.
+ */
+const PIN_EDGE = 'shadow-[inset_-1px_0_0_var(--color-line)]'
+const TAP_NARROW = 'max-md:min-h-10'
 const PAGE_SIZE_KEY = 'biztrack.permits.pageSize'
 
 function storedPageSize(): number {
@@ -328,7 +356,7 @@ function UploadsCell({ permit }: { permit: PermitRegisterRow }) {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-label={`${open ? 'Hide' : 'Show'} ${docs.length} uploaded requirement${docs.length === 1 ? '' : 's'} for ${permit.permit_number}`}
-        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-ink hover:border-royal hover:text-royal"
+        className={`inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-ink hover:border-royal hover:text-royal ${TAP_NARROW}`}
       >
         <span aria-hidden="true" className="text-[10px] text-ink-muted">
           {open ? '▾' : '▸'}
@@ -465,6 +493,12 @@ function OfficeTabs({
  * second scroller as wide as the table, kept in step with it both ways; once
  * the table's own bottom comes into view it settles there, under the last
  * row. Nothing is drawn when the table fits.
+ *
+ * Below `lg` it rides above the tab bar rather than at the window's edge. The
+ * tab bar is fixed there (AppShell's `h-14`, plus the phone's safe area), and
+ * this bar was drawn on top of it: a 2px line where scrollbars overlay the page
+ * (macOS, phones), but where a scrollbar takes room — Windows, zoomed in, which
+ * is when this width is reached on a desk — it sat over the tab labels.
  */
 function FloatingScrollbar({ target }: { target: RefObject<HTMLDivElement | null> }) {
   const bar = useRef<HTMLDivElement>(null)
@@ -499,7 +533,7 @@ function FloatingScrollbar({ target }: { target: RefObject<HTMLDivElement | null
     <div
       ref={bar}
       aria-hidden="true"
-      className={`sticky bottom-0 z-30 overflow-x-auto overflow-y-hidden border-t border-line bg-white ${
+      className={`sticky bottom-0 z-30 overflow-x-auto overflow-y-hidden border-t border-line bg-white max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] ${
         size.scroll > size.client + 1 ? '' : 'hidden'
       }`}
     >
@@ -1151,9 +1185,11 @@ export function PermitsPage({
                     stay put while the rest scrolls sideways (3 November 2026:
                     "put the actions column in the first column … where it does
                     not move when the scroll bar is being moved"). A fixed width,
-                    because the BAN's pinned offset is that width.
+                    because the BAN's pinned offset is that width. From `md`
+                    up only; see `ACTIONS_PIN` for why a phone pins the BAN
+                    alone.
                   */}
-                  <th scope="col" className={`${ACTIONS_CELL} sticky left-0 z-10 whitespace-nowrap bg-[#e8edf5] px-2.5 py-2`}>
+                  <th scope="col" className={`${ACTIONS_CELL} ${ACTIONS_PIN} z-10 whitespace-nowrap bg-[#e8edf5] px-2.5 py-2`}>
                     Actions
                   </th>
                   {columns.map((column) => {
@@ -1180,7 +1216,7 @@ export function PermitsPage({
                         className={[
                           // Solid, not the canvas at half strength: rows scroll under it.
                           'bg-[#e8edf5]',
-                          column.key === columns[0]?.key ? `sticky ${AFTER_ACTIONS} z-10 border-r border-line` : '',
+                          column.key === columns[0]?.key ? `sticky ${AFTER_ACTIONS} z-10 ${PIN_EDGE} ${LEAD_NARROW}` : '',
                           permitOnly ? 'px-3 py-2 align-bottom' : 'whitespace-nowrap px-3 py-2',
                         ].join(' ')}
                       >
@@ -1258,14 +1294,14 @@ export function PermitsPage({
                       The permit number rides in each accessible name, as on View.
                       Stacked, to keep the pinned column narrow.
                     */}
-                    <td className={`${ACTIONS_CELL} sticky left-0 z-[1] bg-white px-2.5 py-2`}>
+                    <td className={`${ACTIONS_CELL} ${ACTIONS_PIN} z-[1] bg-white px-2.5 py-2`}>
                       <div className="flex flex-col gap-1.5">
                         {mayChangeStatus(permit, canChange, ownOffice, isSuperAdmin) && (
                           <button
                             type="button"
                             onClick={() => setChanging(permit)}
                             aria-label={`Change status of ${permit.permit_number}`}
-                            className="whitespace-nowrap rounded-full bg-royal px-3 py-1 text-xs font-semibold text-white hover:bg-royal/90"
+                            className={`whitespace-nowrap rounded-full bg-royal px-3 py-1 text-xs font-semibold text-white hover:bg-royal/90 ${TAP_NARROW}`}
                           >
                             Change status
                           </button>
@@ -1274,7 +1310,7 @@ export function PermitsPage({
                           type="button"
                           onClick={() => setHistoryOf(permit)}
                           aria-label={`Status history of ${permit.permit_number}`}
-                          className="whitespace-nowrap rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink-secondary hover:border-ink hover:text-ink"
+                          className={`whitespace-nowrap rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink-secondary hover:border-ink hover:text-ink ${TAP_NARROW}`}
                         >
                           Status history
                         </button>
@@ -1292,7 +1328,7 @@ export function PermitsPage({
                             column.tnum ? 'tnum' : '',
                             // The lead identifier carries the row, so it is
                             // the one drawn in full ink.
-                            column.key === columns[0]?.key ? `sticky ${AFTER_ACTIONS} z-[1] border-r border-line bg-white font-bold text-ink` : 'text-ink-secondary',
+                            column.key === columns[0]?.key ? `sticky ${AFTER_ACTIONS} z-[1] ${PIN_EDGE} bg-white font-bold text-ink` : 'text-ink-secondary',
                           ]
                             .filter(Boolean)
                             .join(' ')}
@@ -1361,7 +1397,7 @@ export function PermitsPage({
                            */
                           aria-label={`View certificate ${permit.permit_number}`}
                           aria-disabled={viewing === permit.id || undefined}
-                          className="rounded-full border border-royal px-3 py-1 text-xs font-semibold text-royal hover:bg-royal hover:text-white aria-disabled:cursor-wait aria-disabled:opacity-50"
+                          className={`rounded-full border border-royal px-3 py-1 text-xs font-semibold text-royal hover:bg-royal hover:text-white aria-disabled:cursor-wait aria-disabled:opacity-50 ${TAP_NARROW}`}
                         >
                           {viewing === permit.id ? 'Opening…' : 'View'}
                         </button>
@@ -1373,7 +1409,7 @@ export function PermitsPage({
                           // `download` stops the second press instead.
                           aria-label={`Download certificate ${permit.permit_number}`}
                           aria-disabled={downloading === permit.id || undefined}
-                          className="rounded-full border border-royal px-3 py-1 text-xs font-semibold text-royal hover:bg-royal hover:text-white aria-disabled:cursor-wait aria-disabled:opacity-50"
+                          className={`rounded-full border border-royal px-3 py-1 text-xs font-semibold text-royal hover:bg-royal hover:text-white aria-disabled:cursor-wait aria-disabled:opacity-50 ${TAP_NARROW}`}
                         >
                           {downloading === permit.id ? 'Preparing…' : 'Download'}
                         </button>

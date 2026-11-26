@@ -338,8 +338,16 @@ function StatusStrip({
        * two rows happen to fall as "measured" then "unmeasured" — pleasant, but
        * not something to rely on: change how many offices chart and the split
        * moves, which is fine because every card states its own condition.
+       *
+       * `grid-cols-1` on a phone rather than no template at all. With none,
+       * the one column was sized to its widest card's longest unbreakable
+       * line — CENRO's full name, kept on one line to be truncated. On a
+       * 360px screen that made every card 346px in a 328px column, past the
+       * page's own margin, so the whole page scrolled sideways by 2px. A
+       * `minmax(0, 1fr)` column is the screen's width, and the name truncates
+       * inside it as it was meant to.
        */
-      className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
     >
       {departments.map((department) => {
         const verdict = verdictOf(department)

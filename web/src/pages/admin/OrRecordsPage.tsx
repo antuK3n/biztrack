@@ -8,6 +8,7 @@ import { formatCalendarDate, formatMoney } from '../../lib/format'
 import { orRecords, paymentProofs } from '../../lib/resources'
 import { useAsync } from '../../lib/useAsync'
 import type { OrRecord } from '../../lib/types'
+import { PIN_CELL, PIN_HEAD, SCROLL_REGION } from './pinnedColumn'
 
 /*
  * OR Records (thesis panel revisions, matrix item 5): "The OR number, date
@@ -121,11 +122,17 @@ export function OrRecordsPage() {
         />
       ) : (
         <ProtoCard className="overflow-hidden rounded-xl">
-          <div className="overflow-x-auto">
+          {/* Below 1280px it scrolls sideways with the OR No. pinned; see pinnedColumn.ts. */}
+          <div
+            className={SCROLL_REGION}
+            tabIndex={0}
+            role="region"
+            aria-label="OR records, scrolls sideways"
+          >
             <table className="w-full min-w-[56rem] text-left text-sm">
               <thead>
                 <tr className="bg-canvas/50 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  <th scope="col" className="px-5 py-3">OR No.</th>
+                  <th scope="col" className={`px-5 py-3 ${PIN_HEAD}`}>OR No.</th>
                   <th scope="col" className="px-5 py-3">Date paid</th>
                   <th scope="col" className="px-5 py-3 text-right">Amount</th>
                   <th scope="col" className="px-5 py-3">Tracking ID</th>
@@ -137,7 +144,7 @@ export function OrRecordsPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} className="border-t border-line align-top">
-                    <td className="tnum whitespace-nowrap px-5 py-3.5 font-semibold text-ink">{row.or_number}</td>
+                    <td className={`tnum whitespace-nowrap px-5 py-3.5 font-semibold text-ink ${PIN_CELL}`}>{row.or_number}</td>
                     <td className="whitespace-nowrap px-5 py-3.5 text-ink-secondary">{formatCalendarDate(row.or_date)}</td>
                     <td className="tnum whitespace-nowrap px-5 py-3.5 text-right text-ink">{formatMoney(row.amount)}</td>
                     <td className="tnum whitespace-nowrap px-5 py-3.5 text-ink-secondary">
