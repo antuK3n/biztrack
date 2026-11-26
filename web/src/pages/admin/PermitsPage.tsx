@@ -495,10 +495,11 @@ function OfficeTabs({
  * row. Nothing is drawn when the table fits.
  *
  * Below `lg` it rides above the tab bar rather than at the window's edge. The
- * tab bar is fixed there (AppShell's `h-14`, plus the phone's safe area), and
- * this bar was drawn on top of it: a 2px line where scrollbars overlay the page
- * (macOS, phones), but where a scrollbar takes room — Windows, zoomed in, which
- * is when this width is reached on a desk — it sat over the tab labels.
+ * tab bar is fixed there (AppShell's `--tab-bar-h`, plus the phone's safe
+ * area), and this bar was drawn on top of it: a 2px line where scrollbars
+ * overlay the page (macOS, phones), but where a scrollbar takes room —
+ * Windows, zoomed in, which is when this width is reached on a desk — it sat
+ * over the tab labels.
  */
 function FloatingScrollbar({ target }: { target: RefObject<HTMLDivElement | null> }) {
   const bar = useRef<HTMLDivElement>(null)
@@ -533,7 +534,7 @@ function FloatingScrollbar({ target }: { target: RefObject<HTMLDivElement | null
     <div
       ref={bar}
       aria-hidden="true"
-      className={`sticky bottom-0 z-30 overflow-x-auto overflow-y-hidden border-t border-line bg-white max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] ${
+      className={`sticky bottom-0 z-30 overflow-x-auto overflow-y-hidden border-t border-line bg-white max-lg:bottom-[calc(var(--tab-bar-h)+env(safe-area-inset-bottom))] ${
         size.scroll > size.client + 1 ? '' : 'hidden'
       }`}
     >

@@ -466,7 +466,7 @@ function MobileTabBar({
             <NavLink
               to={item.to!}
               className={({ isActive }) =>
-                `flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium ${
+                `flex h-(--tab-bar-h) flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium ${
                   isActive ? 'text-white' : 'text-white/65'
                 }`
               }
@@ -493,7 +493,7 @@ function MobileTabBar({
             aria-expanded={menuOpen}
             aria-controls="app-rail"
             onClick={onMenu}
-            className={`flex h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium ${
+            className={`flex h-(--tab-bar-h) w-full flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium ${
               menuOpen ? 'text-white' : 'text-white/65'
             }`}
           >
@@ -617,7 +617,14 @@ export function AppShell() {
     )
 
   return (
-    <div className="min-h-dvh bg-canvas">
+    /*
+      `--tab-bar-h` is the phone tab bar's height, set once here and read by
+      the bar's own cells and by anything that has to sit above the bar —
+      the permits table's pinned scrollbar — so the two cannot drift apart.
+      The bar adds the safe area beneath it; a reader of the variable adds
+      `env(safe-area-inset-bottom)` the same way.
+    */
+    <div className="min-h-dvh bg-canvas [--tab-bar-h:3.5rem]">
       {restriction && !restrictionSeen && (
         <AccountRestrictedModal
           covers={restriction.covers}
