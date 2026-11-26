@@ -12979,16 +12979,20 @@ export function ApplyWizard() {
                       screen. That section is otherwise untouched [client,
                       6 September 2026] — it takes one file per press as it always
                       has, and only the numbered requirements above changed.
+
+                      On a phone "Uploaded" goes under the name rather than
+                      beside it: beside it, it left the requirement's name about
+                      90px and "Proof of Business Registration" took five lines.
                     */}
                     <label
-                      className={`flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed border-input-border bg-input/50 px-5 py-3.5 transition-colors hover:bg-input ${
+                      className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-2 border-dashed border-input-border bg-input/50 px-4 py-3.5 transition-colors hover:bg-input sm:flex-nowrap sm:px-5 ${
                         busy ? 'opacity-60' : ''
                       }`}
                     >
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-input-border bg-white text-royal">
                         <UploadIcon size={18} />
                       </span>
-                      <span className="min-w-0 flex-1">
+                      <span className="min-w-[calc(100%-3rem)] flex-1 sm:min-w-0">
                         <span className="block text-sm font-bold text-ink">
                           {/*
                             Not numbered, deliberately. The numbers elsewhere on
@@ -13041,7 +13045,7 @@ export function ApplyWizard() {
                         </span>
                       </span>
                       {files.length > 0 && (
-                        <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-s-green">
+                        <span className="ml-12 inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-s-green sm:ml-0">
                           <CheckIcon size={16} /> Uploaded
                         </span>
                       )}
@@ -13059,18 +13063,25 @@ export function ApplyWizard() {
                       />
                     </label>
 
+                    {/*
+                      On a phone each file is laid out as an Other Requirements
+                      row is: the name takes the first line and the size and
+                      actions wrap under it. In one row at 360px the name
+                      shrank to nothing and Remove ran past the screen's edge.
+                      The indent goes too below `sm`; it cost the row its room.
+                    */}
                     {files.length > 0 && (
-                      <ul className="mt-2 space-y-2 pl-4">
+                      <ul className="mt-2 space-y-2 sm:pl-4">
                         {files.map((f) => {
                           const removing = removingDoc === f.id
                           return (
                             <li
                               key={f.id}
-                              className={`flex items-center gap-3 rounded-lg border border-input-border bg-input/50 px-4 py-2.5 ${
+                              className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-input-border bg-input/50 px-3 py-2.5 sm:flex-nowrap sm:px-4 ${
                                 removing ? 'opacity-60' : ''
                               }`}
                             >
-                              <span className="min-w-0 flex-1 truncate text-sm text-ink">
+                              <span className="min-w-full flex-1 truncate text-sm text-ink sm:min-w-0">
                                 {f.name}
                               </span>
                               <span className="tnum shrink-0 text-xs text-ink-muted">
