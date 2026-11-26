@@ -2087,8 +2087,14 @@ function LinesStep({
                */
               return (
                 <div key={line.psic_code_id}>
-                  <div className="relative flex items-start gap-3">
-                    <div className="min-w-0 flex-1">
+                  {/*
+                    Below `sm` Change and Clear go under the trade rather than
+                    beside it. Beside it they left the title about 140px on a
+                    360px phone, and "Retail sale in non-specialized stores
+                    (sari-sari store)" took five lines, broken at its hyphens.
+                  */}
+                  <div className="relative flex flex-wrap items-start gap-x-3 gap-y-2 sm:flex-nowrap">
+                    <div className="min-w-full flex-1 sm:min-w-0">
                       {isOther ? (
                         <div>
                           <p className="truncate text-sm text-ink">
