@@ -2084,11 +2084,18 @@ export function FeeProfileStep({
       {onExtras && hasBusiness && (
         /* Three across on a wide sheet, two between (was two at most): the
            compact pass, 10 November 2026. By the sheet's width, as the form
-           grids are, since the review step draws this narrower. */
+           grids are, since the review step draws this narrower.
+
+           One column below that is `grid-cols-1`, not the bare grid's
+           implicit track: an implicit track is as wide as its widest
+           content, and each hint is a one-line `truncate`, so on a phone the
+           column took the longest hint's full width and the step ran 364px
+           off the right of a 360px screen. `grid-cols-1` is minmax(0, 1fr),
+           which lets the hints clip as they were meant to. */
         <section className="@container">
           <div>
             <FieldLabel optional>Which of these apply to your business?</FieldLabel>
-            <div className="grid gap-2 @xl:grid-cols-2 @4xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2 @4xl:grid-cols-3">
               {BUSINESS_FLAGS.map((f) => (
                 <FlagCheckbox
                   key={f.value}
