@@ -132,7 +132,11 @@ const DEFAULT_PAGE_SIZE = 10
  * BAN column from 194px to the width of the BAN itself.
  *
  * The row's buttons are 40px tall below `md` (`TAP_NARROW`): at 24px they
- * were hard to hit with a finger. The desktop keeps its compact pills.
+ * were hard to hit with a finger. A touch screen gets the same 40px at any
+ * width — a tablet at 768px or more had 1,224 of these at 24–26px on the
+ * office Homes alone — because the buttons sit 6px apart in a column, too
+ * close for `tap-44`'s overhanging hit area, so the buttons themselves grow.
+ * A desktop with a mouse keeps its compact pills.
  */
 const ACTIONS_CELL = 'w-[8.5rem] min-w-[8.5rem] max-w-[8.5rem]'
 const ACTIONS_PIN = 'md:sticky md:left-0'
@@ -153,7 +157,7 @@ const LEAD_NARROW = 'max-md:w-0 max-md:whitespace-normal'
  * it was (checked pixel for pixel against the earlier build at 1440px).
  */
 const PIN_EDGE = "border-r border-transparent after:absolute after:inset-y-0 after:-right-px after:w-px after:bg-line after:content-['']"
-const TAP_NARROW = 'max-md:min-h-10'
+const TAP_NARROW = 'max-md:min-h-10 pointer-coarse:min-h-10'
 const PAGE_SIZE_KEY = 'biztrack.permits.pageSize'
 
 function storedPageSize(): number {
