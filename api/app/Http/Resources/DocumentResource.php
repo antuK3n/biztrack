@@ -29,6 +29,8 @@ class DocumentResource extends JsonResource
             'size_bytes' => (int) $this->size_bytes,
             'created_at' => optional($this->created_at)->toISOString(),
             'download_url' => url("/api/v1/documents/{$this->id}/download"),
+            // Automated Document Verification; null when the file was never checked.
+            'document_check' => $this->document_check,
         ];
     }
 }

@@ -25,6 +25,16 @@ class ApplicationDocument extends Model
         'file_hash',
     ];
 
+    /**
+     * `document_check` is the Automated Document Verification verdict
+     * (UploadVerification), written with forceFill so it can never arrive
+     * through a request's own fields.
+     */
+    protected function casts(): array
+    {
+        return ['document_check' => 'array'];
+    }
+
     public function application(): BelongsTo
     {
         return $this->belongsTo(Application::class);

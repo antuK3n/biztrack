@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Services\Sms\LogSmsChannel;
 use App\Services\Sms\SmsChannel;
 use App\Services\Sms\SmsGateChannel;
+use App\Support\Ml\Documents\OcrEngine;
+use App\Support\Ml\Documents\TesseractOcr;
 use App\Support\ReportViews;
 use App\Support\SystemSwitches;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -25,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // System switches read once per request or job (SystemSwitches::stored).
         $this->app->scoped(SystemSwitches::MEMO, fn () => new \ArrayObject);
+
+        // OCR for Automated Document Verification; tests bind a fake.
+        $this->app->bind(OcrEngine::class, TesseractOcr::class);
 
         // SMS channel driver, chosen by SMS_DRIVER: `log` (default) or `smsgate`.
         $this->app->bind(SmsChannel::class, function () {

@@ -167,6 +167,7 @@ final class CecRequirements
             'filename' => $document->original_filename,
             'size_bytes' => $document->size_bytes,
             'uploaded_at' => $document->created_at?->toIso8601String(),
+            'check' => $document->document_check,
         ];
     }
 }

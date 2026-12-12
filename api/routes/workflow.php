@@ -21,13 +21,14 @@ use App\Http\Controllers\Api\InspectionController;
 use App\Http\Controllers\Api\InspectorController;
 use App\Http\Controllers\Api\LegacyClaimController;
 use App\Http\Controllers\Api\MessageController;
+use App\Http\Controllers\Api\MlController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OfficeFormController;
 use App\Http\Controllers\Api\OfficerRequestController;
-use App\Http\Controllers\Api\OrRecordController;
-use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\OfficeSignatoryController;
+use App\Http\Controllers\Api\OrRecordController;
 use App\Http\Controllers\Api\OwnerProfileController;
+use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentProofController;
 use App\Http\Controllers\Api\PermitController;
 use App\Http\Controllers\Api\PriorPermitController;
@@ -234,6 +235,16 @@ Route::middleware(['auth:sanctum', 'unrestricted'])->group(function () {
         Route::delete('applications/{application}/documents/{document}', [ApplicationController::class, 'destroyDocument']);
     });
     Route::get('documents/{document}/download', [DocumentController::class, 'download']);
+
+    /*
+     * Machine-learning features (ML subject, December 2026). The PSIC
+     * assistant answers as the applicant types, so it is throttled per user;
+     * keeping a flagged file is the applicant's own decision on their own
+     * upload, checked in the controller.
+     */
+    Route::get('psic-suggestions', [MlController::class, 'psicSuggestions'])->middleware('throttle:90,1');
+    Route::post('documents/{document}/keep', [MlController::class, 'keepDocument'])
+        ->middleware('permission:document.upload_own');
 
     /*
      * Messaging (per-application thread; participant check in controller).

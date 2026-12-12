@@ -149,6 +149,8 @@ final class ChecklistSupport
             'filename' => $document->original_filename,
             'size_bytes' => $document->size_bytes,
             'uploaded_at' => $document->created_at?->toIso8601String(),
+            // Automated Document Verification verdict, null when never checked.
+            'check' => $document->document_check,
         ];
     }
 

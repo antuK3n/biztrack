@@ -56,5 +56,12 @@
             in config, with a certificate it makes for itself.
         -->
         <env name="PERMIT_SIGNING_ENABLED" value="false"/>
+        <!--
+            Automated Document Verification off in the suite, the same way:
+            on, every test that uploads an image ran Tesseract on it, and the
+            suite went from about 2 minutes to 11 without testing anything new.
+            DocumentVerificationTest turns it on in config, with OCR faked.
+        -->
+        <env name="ML_DOCUMENT_CHECK" value="false"/>
     </php>
 </phpunit>

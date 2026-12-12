@@ -14,6 +14,7 @@ use App\Services\WorkflowService;
 use App\Support\ApplicationVisibility;
 use App\Support\Audit;
 use App\Support\DownloadLog;
+use App\Support\Ml\Documents\UploadVerification;
 use App\Support\OfficeFormAnswers;
 use App\Support\OfficeFormRules;
 use App\Support\OfficerEditRules;
@@ -246,10 +247,14 @@ class OfficeFormController extends Controller
                 'size_bytes' => $file->getSize(),
                 'file_hash' => $hash,
             ]);
+            Audit::log('document.uploaded', $document);
+            // Automated Document Verification: a verdict beside the new file,
+            // never a refusal. A re-sent identical file keeps its first verdict.
+            UploadVerification::run($document);
         } else {
             $document = $sameAgain;
+            Audit::log('document.uploaded', $document);
         }
-        Audit::log('document.uploaded', $document);
 
         /*
          * It ADDS. This replaced — `forgetRequirement(…, $document->id)`

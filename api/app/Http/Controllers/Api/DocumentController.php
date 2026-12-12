@@ -11,6 +11,7 @@ use App\Models\ApplicationDocument;
 use App\Support\ApplicationVisibility;
 use App\Support\Audit;
 use App\Support\DownloadLog;
+use App\Support\Ml\Documents\UploadVerification;
 use App\Support\OcrLite;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -144,6 +145,10 @@ class DocumentController extends Controller
         ]);
 
         Audit::log('document.uploaded', $doc);
+
+        // Automated Document Verification. The file is already stored; this
+        // only adds a verdict to it and can neither fail nor undo the upload.
+        UploadVerification::run($doc);
 
         $payload = ['data' => new DocumentResource($doc->load('documentType'))];
 
