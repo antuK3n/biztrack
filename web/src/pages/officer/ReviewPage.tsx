@@ -10,6 +10,7 @@ import {
   LockIcon,
 } from '../../components/icons'
 import { DocumentActions } from '../../components/DocumentActions'
+import { DocumentCheckNote } from '../../components/DocumentCheckNote'
 import { InspectionDecisionPanel } from '../../components/InspectionDecision'
 import { MapPicker } from '../../components/MapPicker'
 import { ErrorState, Skeleton } from '../../components/ui/primitives'
@@ -1417,6 +1418,17 @@ function DocumentRow({
           {current.original_filename} · {formatBytes(current.size_bytes)}
           {(earlier.length > 0 || resubmitted) && <> · {formatVersionDate(current.created_at)}</>}
         </p>
+        {/*
+          What Automated Document Verification found, and whether the
+          applicant kept the file after seeing it. A note for the officer,
+          not a verdict: the model can be wrong, and the officer decides.
+        */}
+        <DocumentCheckNote
+          check={current.document_check}
+          documentId={current.id}
+          filename={current.original_filename}
+          readOnly
+        />
         </div>
         {earlier.length > 0 && (
           <button

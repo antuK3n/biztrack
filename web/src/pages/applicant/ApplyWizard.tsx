@@ -43,6 +43,7 @@ import {
 } from '../../components/icons'
 import { Alert } from '../../components/ui/Alert'
 import { DocumentActions } from '../../components/DocumentActions'
+import { DocumentCheckNote } from '../../components/DocumentCheckNote'
 import { TinInput } from '../../components/TinInput'
 import { OPERATION_LABELS, inItemOrder } from './formLabels'
 import { LandlineInput, MobileNumberInput } from '../../components/ContactNumberInput'
@@ -707,6 +708,8 @@ interface UploadedFile {
   id: number
   name: string
   size: number
+  /** Automated Document Verification's verdict, shown under the file when it warns. */
+  check?: import('../../lib/types').DocumentCheck | null
 }
 
 /**
@@ -9579,7 +9582,10 @@ export function ApplyWizard() {
         const doc = await documents.upload(applicationId, docTypeId, file)
         setUploaded((u) => ({
           ...u,
-          [docTypeId]: [...(u[docTypeId] ?? []), { id: doc.id, name: file.name, size: file.size }],
+          [docTypeId]: [
+            ...(u[docTypeId] ?? []),
+            { id: doc.id, name: file.name, size: file.size, check: doc.document_check ?? null },
+          ],
         }))
 
         // OCR-lite: surface any suggestions from the upload response (v2).
@@ -9621,7 +9627,10 @@ export function ApplyWizard() {
       }
       const file = prepared.file
       const doc = await documents.upload(applicationId, otherType.id, file)
-      setOtherDocs((d) => [...d, { id: doc.id, name: file.name, size: file.size }])
+      setOtherDocs((d) => [
+        ...d,
+        { id: doc.id, name: file.name, size: file.size, check: doc.document_check ?? null },
+      ])
     } catch (err) {
       setSubmitError(uploadErrorMessage(err))
     } finally {
@@ -10016,6 +10025,8 @@ export function ApplyWizard() {
             id: doc.id,
             name: doc.original_filename,
             size: doc.size_bytes,
+            // A reopened draft shows the same warning the upload did.
+            check: doc.document_check ?? null,
           }
           if (code.startsWith(HELD_DOC_PREFIX)) {
             // "HELD_SANITARY" is a clearance copy, not a documentary
@@ -13030,7 +13041,7 @@ export function ApplyWizard() {
                           return (
                             <li
                               key={f.id}
-                              className={`flex items-center gap-3 rounded-lg border border-input-border bg-input/50 px-4 py-2.5 ${
+                              className={`flex flex-wrap items-center gap-3 rounded-lg border border-input-border bg-input/50 px-4 py-2.5 ${
                                 removing ? 'opacity-60' : ''
                               }`}
                             >
@@ -13066,6 +13077,11 @@ export function ApplyWizard() {
                               >
                                 {removing ? 'Removing…' : 'Remove'}
                               </button>
+                              {f.check?.status === 'warn' && (
+                                <div className="basis-full">
+                                  <DocumentCheckNote check={f.check} documentId={f.id} filename={f.name} />
+                                </div>
+                              )}
                             </li>
                           )
                         })}
@@ -13134,6 +13150,11 @@ export function ApplyWizard() {
                       >
                         {removingDoc === f.id ? 'Removing…' : 'Remove'}
                       </button>
+                      {f.check?.status === 'warn' && (
+                        <div className="basis-full">
+                          <DocumentCheckNote check={f.check} documentId={f.id} filename={f.name} />
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

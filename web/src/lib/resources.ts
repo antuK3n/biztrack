@@ -731,6 +731,21 @@ export const documents = {
   view: (id: number, target?: Window | null) => viewBlob(`/documents/${id}/download`, target),
 }
 
+/* ── Machine-learning features (ML subject, December 2026) ───────────── */
+
+export const ml = {
+  /**
+   * The Smart Business Classification Assistant: up to three PSIC codes for
+   * a description in the applicant's own words. Suggestions only — the
+   * picker still makes the applicant choose.
+   */
+  psicSuggestions: (q: string) =>
+    unwrap<import('./types').PsicSuggestion[]>(api.get('/psic-suggestions', { params: { q } })),
+  /** Keep a file Automated Document Verification flagged; the office sees that it was kept. */
+  keepDocument: (documentId: number) =>
+    unwrap<import('./types').AppDocument>(api.post(`/documents/${documentId}/keep`)),
+}
+
 /* ── Messaging (per-application thread; v2) ───────────────────────────── */
 
 export interface ThreadFilters extends PageParams {

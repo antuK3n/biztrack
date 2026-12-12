@@ -8,7 +8,8 @@ import {
   useState,
 } from 'react'
 import { COMMON_PSIC_CODES, OTHER_PSIC_CODE, psicSection, psicSectionRank } from '../lib/psic'
-import type { PsicCode } from '../lib/types'
+import { ml } from '../lib/resources'
+import type { PsicCode, PsicSuggestion } from '../lib/types'
 import { FieldLabel, inputCls } from './ui/Proto'
 import { CheckIcon, SearchIcon } from './icons'
 
@@ -75,6 +76,44 @@ export const PsicPicker = forwardRef<
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+
+  /*
+   * ── The Smart Business Classification Assistant ─────────────────────────
+   *
+   * The title search below only finds a trade whose OFFICIAL title contains
+   * what was typed, so "karinderya", "bigasan" or "ukay-ukay" found nothing.
+   * The assistant reads the same box as a description in the applicant's own
+   * words and asks the trained model for the three closest codes, shown above
+   * the title matches. It suggests; the applicant still picks.
+   *
+   * Debounced so a word typed letter by letter is one request, and a reply
+   * that arrives after the text changed is dropped rather than shown against
+   * the newer text. A failed request shows no suggestions and leaves the
+   * search working exactly as before.
+   */
+  const [answered, setAnswered] = useState<{ q: string; rows: PsicSuggestion[] }>({ q: '', rows: [] })
+  useEffect(() => {
+    const q = query.trim()
+    if (q.length < 3) return
+    let current = true
+    const timer = window.setTimeout(() => {
+      ml.psicSuggestions(q)
+        .then((rows) => {
+          if (current) setAnswered({ q, rows })
+        })
+        .catch(() => {
+          if (current) setAnswered({ q, rows: [] })
+        })
+    }, 250)
+
+    return () => {
+      current = false
+      window.clearTimeout(timer)
+    }
+  }, [query])
+  // Only the answer to the text now in the box is shown: suggestions for what
+  // was typed a moment ago are never relabelled as this text's.
+  const suggestions = answered.q === query.trim() ? answered.rows : []
   /*
    * The "Change" control below a caller's own summary reopens the list, so it
    * has to put the caret where the applicant is about to type. Opening without
@@ -214,7 +253,7 @@ export const PsicPicker = forwardRef<
             setQuery(e.target.value)
             setOpen(true)
           }}
-          placeholder="e.g. retail, food, salon"
+          placeholder="Trade name, or what you sell or do"
           className={`${inputCls} pl-10`}
         />
       </div>
@@ -271,6 +310,49 @@ export const PsicPicker = forwardRef<
             </p>
           )}
 
+          {suggestions.length > 0 && (
+            /*
+             * Their own group, above the title matches: these answer a
+             * different question ("what fits this description") from the
+             * list below ("which titles contain these letters"), and a code
+             * can appear in both. Confidence is said in words, never colour
+             * alone.
+             */
+            <div className="border-b border-line">
+              <p className="bg-shell px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-ink-secondary">
+                Suggested for “{query.trim()}”
+              </p>
+              <ul aria-label="Suggested lines of business" className="divide-y divide-line">
+                {suggestions.map((s) => {
+                  const code = codes.find((c) => c.id === s.id)
+                  if (!code) return null
+                  const selected = code.id === chosenId
+                  return (
+                    <li key={`suggested-${s.id}`}>
+                      <button
+                        type="button"
+                        onClick={() => toggle(code)}
+                        aria-pressed={selected}
+                        aria-label={`${code.title}, PSIC ${code.code}, ${matchWords(s.confidence)}`}
+                        className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${
+                          selected ? 'bg-input' : 'hover:bg-royal-tint'
+                        }`}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium text-ink">{code.title}</span>
+                          <span className="tnum block text-xs text-ink-secondary">
+                            PSIC {code.code} · {matchWords(s.confidence)}
+                          </span>
+                        </span>
+                        {selected && <CheckIcon size={16} className="shrink-0 text-royal" />}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+
           <ul
             id={`${inputId}-results`}
             // The rows are radios now, so the list that holds them has to say
@@ -279,7 +361,12 @@ export const PsicPicker = forwardRef<
             aria-label="Line of business"
             className="max-h-64 divide-y divide-line overflow-y-auto"
           >
-            {results.length === 0 ? (
+            {results.length === 0 && suggestions.length > 0 ? (
+              <li className="px-4 py-3 text-xs text-ink-secondary">
+                No official title contains “{query.trim()}”. The suggestions above are matched to
+                your description instead.
+              </li>
+            ) : results.length === 0 ? (
               <li className="px-4 py-4 text-sm text-ink-secondary">
                 No trade matches “{query.trim()}”. Try a plainer word — “food” rather than the
                 dish, “retail” rather than the goods.
@@ -386,5 +473,12 @@ export const PsicPicker = forwardRef<
     </div>
   )
 })
+
+/** The model's confidence in words, so the meaning never rests on a number or a colour. */
+function matchWords(confidence: number): string {
+  if (confidence >= 0.6) return 'likely match'
+  if (confidence >= 0.25) return 'possible match'
+  return 'weak match'
+}
 
 export default PsicPicker

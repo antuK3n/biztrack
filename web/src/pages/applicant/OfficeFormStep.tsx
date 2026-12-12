@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Rea
 import { targetsInclude } from '../../lib/returnTargets'
 import { CorrectionModal } from '../../components/CorrectionModal'
 import { DocumentActions } from '../../components/DocumentActions'
+import { DocumentCheckNote } from '../../components/DocumentCheckNote'
 import { CheckCircleFilledIcon, DownloadIcon, UploadIcon } from '../../components/icons'
 import {
   FieldError,
@@ -761,6 +762,11 @@ export function WhatToCorrect({
                             >
                               Remove
                             </button>
+                            {file.check?.status === 'warn' && (
+                              <div className="basis-full">
+                                <DocumentCheckNote check={file.check} documentId={file.id} filename={file.filename} />
+                              </div>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -2797,6 +2803,16 @@ function RequirementRow({
                 >
                   Remove
                 </button>
+              )}
+              {/*
+                Automated Document Verification, on files this sheet took.
+                A carried file was checked where it was uploaded, and
+                `document` (the single-file shape) carries no verdict.
+              */}
+              {'check' in file && file.check?.status === 'warn' && !fromPermit.has(file.id) && (
+                <div className="basis-full">
+                  <DocumentCheckNote check={file.check} documentId={file.id} filename={file.filename} />
+                </div>
               )}
             </li>
           ))}

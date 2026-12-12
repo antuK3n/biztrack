@@ -691,6 +691,36 @@ export interface AppDocument {
   size_bytes: number
   created_at: string
   download_url: string
+  /** Automated Document Verification; absent or null when the file was never checked. */
+  document_check?: DocumentCheck | null
+}
+
+/**
+ * The verdict Automated Document Verification stores beside an upload
+ * (api UploadVerification). It warns; it never refuses — the file is already
+ * on the filing whatever this says.
+ */
+export interface DocumentCheck {
+  version: string
+  status: 'ok' | 'warn' | 'not_checked'
+  readable: { probability: number; source: 'text_layer' | 'ocr' | 'image' } | null
+  kind: { predicted: string; probability: number; words: number } | null
+  /** The kinds this slot expects; null when the slot gets the readability check only. */
+  expected: string[] | null
+  issues: { code: 'unreadable' | 'wrong_document'; message: string }[]
+  checked_at: string
+  /** Set when the applicant read the warning and kept the file anyway. */
+  kept_at: string | null
+}
+
+/** One answer from the Smart Business Classification Assistant (GET /psic-suggestions). */
+export interface PsicSuggestion {
+  id: number
+  code: string
+  title: string
+  category: string | null
+  /** The model's probability, 0–1. */
+  confidence: number
 }
 
 /**
@@ -3651,6 +3681,8 @@ export interface OfficeFormRequirement {
     filename: string
     size_bytes: number | null
     uploaded_at?: string | null
+    /** Automated Document Verification; null when never checked. */
+    check?: DocumentCheck | null
   }[]
   document: {
     id: number
