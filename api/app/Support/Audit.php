@@ -37,6 +37,15 @@ class Audit
             'changes' => $changes ?: null,
             'snapshot' => $snapshot,
             'ip_address' => Request::ip(),
+            /*
+             * The browser or app that made the request. The column was added
+             * with the manuscript's table (2026_07_24_000073) but nothing
+             * filled it, so a stolen sign-in looked the same as the owner's
+             * own: an investigation could see where a request came from, not
+             * on what. Cut to 500 characters; a header is the caller's to
+             * write and may be any length.
+             */
+            'user_agent' => mb_substr((string) Request::userAgent(), 0, 500) ?: null,
         ]);
     }
 

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AuditLog extends Model
 {
     protected $fillable = [
-        'user_id', 'action', 'auditable_type', 'auditable_id', 'changes', 'ip_address',
+        'user_id', 'action', 'auditable_type', 'auditable_id', 'changes', 'ip_address', 'user_agent',
         // The removed record itself; written only by Audit::removed().
         'snapshot',
     ];

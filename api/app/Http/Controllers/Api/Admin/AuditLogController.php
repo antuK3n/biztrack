@@ -113,6 +113,13 @@ class AuditLogController extends Controller
             'changes' => $log->changes,
             'snapshot' => $log->snapshot,
             /*
+             * Where the request came from and on what device, for the super
+             * admin investigating a suspected account takeover: a sign-in from
+             * an address and browser the owner never uses is the first sign.
+             */
+            'ip_address' => $log->ip_address,
+            'user_agent' => $log->user_agent,
+            /*
              * The receipt photos a payment row is about, for Details to show:
              * id, type and name, never the stored path. Empty on every other
              * row. The screen fetches each picture only once Details is open,
