@@ -58,4 +58,5 @@ On the held-out pages the model calls readable (document kinds only):
 
 - Every page here is generated. Real phone photos have shadows, folds, hands, backgrounds and layouts the renderer does not draw, so the field accuracy will be lower than these figures. The verdicts stored on real uploads, and whether the applicant replaced or kept each flagged file, are the data to measure and retrain on.
 - The readability label is "Tesseract recovered at least half the words". An officer can sometimes read a file Tesseract cannot, which is why a flagged file can always be kept.
+- A file in a document slot where Tesseract finds at most one word is told no text was found, not that it is blurry: the readability label counts recovered words, so a sharp picture with no text in it would otherwise score as unreadable. Sketch and photo slots keep the image-only check.
 - The check warns and never blocks. The officer reviewing the filing decides.

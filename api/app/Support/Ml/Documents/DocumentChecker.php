@@ -32,6 +32,15 @@ use Throwable;
  *
  * - An unreadable file is not also called the wrong document: if the text
  *   could not be read, the kind was guessed from noise.
+ * - A file in which OCR finds no text at all is not called blurry either.
+ *   The readability model's label is "Tesseract recovered at least half the
+ *   words", so a picture with no words in it scores as unreadable however
+ *   sharp it is: a clear desktop wallpaper uploaded as a DTI certificate was
+ *   told it was "too blurry, dark or small", which sent the applicant to
+ *   retake a photo of the wrong file. At NO_TEXT_MAX_WORDS words or fewer it
+ *   gets its own issue, `no_text`, which names both causes (a blank or wrong file, or a
+ *   page too damaged for a single word to come back) and lets the applicant
+ *   tell which. Sketch and photo slots are exempt: no text is what they hold.
  * - A slot with no expected kind gets the readability check only.
  * - A scanned PDF with no text layer is checked only if pdftoppm can turn its
  *   first page into an image; otherwise the verdict is "not checked", which
@@ -39,7 +48,12 @@ use Throwable;
  */
 final class DocumentChecker
 {
-    public const VERSION = 'document-check-1';
+    /**
+     * document-check-2: `no_text` split from `unreadable` (a file with no
+     * words in it is no longer called blurry). Verdicts stored under -1 keep
+     * the meaning they had when they were made.
+     */
+    public const VERSION = 'document-check-2';
 
     /** Below this probability the file is called hard to read. */
     public const READABLE_THRESHOLD = 0.5;
@@ -48,6 +62,29 @@ final class DocumentChecker
     public const MISMATCH_CONFIDENCE = 0.6;
 
     private const MIN_WORDS_FOR_KIND = 8;
+
+    /**
+     * At most this many words from OCR and the file is said to have no text.
+     *
+     * Counted as TextFeatures::words (letters or digits, two or more
+     * characters), so a stray "|" or "a" Tesseract makes of an edge is not a
+     * word. Chosen from what Tesseract 5.5 read on 13 December 2026:
+     *
+     * - no text at all: the wallpaper uploaded to the DTI slot (3840x2160),
+     *   12 macOS desktop photos and graphics (356 px thumbnails, one also
+     *   scaled up to 1424 px) and 3 drawn images (noise, gradient, shapes)
+     *   all came back with 0 words, sharp or not;
+     * - text, read badly: the blurry DTI sample came back with 18 garbled
+     *   words; of 270 damaged pages from the training generator (seed 11),
+     *   the 179 Tesseract could read had 8 words or more, and of the 91 it
+     *   could not, 80 had 0, one had 2 and the rest 12 or more.
+     *
+     * So 1: a page that gave back even two real words had text on it and
+     * keeps the "hard to read" warning. The 80 damaged pages that gave back
+     * nothing get `no_text`, which is still true of them and still tells the
+     * applicant to upload a clearer photo or scan.
+     */
+    public const NO_TEXT_MAX_WORDS = 1;
 
     private static ?TextModel $kindModel = null;
 
@@ -86,6 +123,7 @@ final class DocumentChecker
         $isPdf = str_contains(strtolower((string) $mime), 'pdf') || str_ends_with(strtolower($path), '.pdf');
         $text = null;
         $words = 0;
+        $ocr = null;
         $temporary = null;
 
         try {
@@ -127,14 +165,26 @@ final class DocumentChecker
             }
 
             $readable = $verdict['readable']['probability'] >= self::READABLE_THRESHOLD;
-            if (! $readable) {
+
+            // Only when OCR actually ran: without it, "no words" would mean
+            // "not looked at", and the image-only verdict stands as before.
+            $noText = $ocr !== null
+                && $expected !== null && $expected !== ['sketch_or_photo']
+                && count(TextFeatures::words($text ?? '')) <= self::NO_TEXT_MAX_WORDS;
+
+            if ($noText) {
+                $verdict['issues'][] = [
+                    'code' => 'no_text',
+                    'message' => 'We could not find any text in this file. If it is your '.$requirementName.', upload a clearer photo or scan. If it is not, check that you picked the right file.',
+                ];
+            } elseif (! $readable) {
                 $verdict['issues'][] = [
                     'code' => 'unreadable',
                     'message' => 'This file may be too blurry, dark or small for the office to read. Upload a clearer photo or scan if you can.',
                 ];
             }
 
-            if ($readable && $text !== null) {
+            if ($readable && ! $noText && $text !== null) {
                 $verdict['kind'] = $this->kind($text, $words);
                 $mismatch = $this->mismatch($verdict['kind'], $expected, $words);
                 if ($mismatch) {

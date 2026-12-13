@@ -70,6 +70,24 @@ function blurredDarkThumbnail(string $text): UploadedFile
     return new UploadedFile($path, 'photo.png', 'image/png', null, true);
 }
 
+/**
+ * Flat colour shapes with sharp edges and not a single letter: the shape of
+ * the desktop wallpaper a tester uploaded as a DTI certificate.
+ */
+function clearPictureWithNoText(): UploadedFile
+{
+    $image = imagecreatetruecolor(1600, 900);
+    imagefill($image, 0, 0, imagecolorallocate($image, 248, 188, 5));
+    imagefilledellipse($image, 1150, 150, 1300, 1000, imagecolorallocate($image, 230, 67, 53));
+    imagefilledellipse($image, 1500, 900, 1400, 1500, imagecolorallocate($image, 66, 135, 245));
+    imagefilledellipse($image, 500, 1000, 1200, 700, imagecolorallocate($image, 52, 168, 83));
+    $path = tempnam(sys_get_temp_dir(), 'picture').'.png';
+    imagepng($image, $path);
+    imagedestroy($image);
+
+    return new UploadedFile($path, 'wallpaper.png', 'image/png', null, true);
+}
+
 function ownerDraftId(): int
 {
     authAs('owner@biztrack.local');
@@ -125,7 +143,9 @@ it('warns when a valid ID is uploaded as the DTI certificate, and still accepts 
 });
 
 it('warns that a blurred, dark thumbnail may be unreadable, and does not also call it the wrong document', function () {
-    app()->instance(OcrEngine::class, new ScriptedOcr(['text' => 'cert', 'words' => 1, 'confidence' => 12.0]));
+    // What Tesseract made of the blurry DTI certificate a tester uploaded:
+    // text was there, read badly. (One stray word would now be "no text".)
+    ocrSays("1 ina Mae\nSeance\nSrnnews eer Rey ema Sten\nSura toa\nole nth Sperber 17.202\nDepartment of Bade and indtry", 34.2);
 
     $check = uploadAs(ownerDraftId(), 'DTI_SEC_CDA', blurredDarkThumbnail(DocumentSamples::sample('business_registration', new SeededRandom(8))))
         ->assertCreated()
@@ -133,6 +153,56 @@ it('warns that a blurred, dark thumbnail may be unreadable, and does not also ca
 
     expect($check['status'])->toBe('warn')
         ->and(array_column($check['issues'], 'code'))->toBe(['unreadable']);
+});
+
+it('says it found no text, not that the file is blurry, when a clear picture with no words goes in a document slot', function (string $ocrText) {
+    ocrSays($ocrText, $ocrText === '' ? 0.0 : 40.0);
+
+    $check = uploadAs(ownerDraftId(), 'DTI_SEC_CDA', clearPictureWithNoText())
+        ->assertCreated()
+        ->json('data.document_check');
+
+    expect($check['version'])->toBe('document-check-2')
+        ->and($check['status'])->toBe('warn')
+        ->and(array_column($check['issues'], 'code'))->toBe(['no_text'])
+        ->and($check['issues'][0]['message'])->toBe('We could not find any text in this file. If it is your Proof of Business Registration (DTI / SEC / CDA), upload a clearer photo or scan. If it is not, check that you picked the right file.')
+        ->and($check['kind'])->toBeNull();
+})->with([
+    'no words at all' => [''],
+    'one stray word' => ['|| cert —'],
+]);
+
+it('keeps calling a blurred document "hard to read" once two or more words come back from it', function () {
+    ocrSays('Department Bade', 30.0);
+
+    $check = uploadAs(ownerDraftId(), 'DTI_SEC_CDA', blurredDarkThumbnail(DocumentSamples::sample('business_registration', new SeededRandom(8))))
+        ->assertCreated()
+        ->json('data.document_check');
+
+    expect(array_column($check['issues'], 'code'))->toBe(['unreadable']);
+});
+
+it('never says "no text" where the slot does not ask for a text document', function (string $slot) {
+    ocrSays('', 0.0);
+
+    $check = uploadAs(ownerDraftId(), $slot, clearPictureWithNoText())
+        ->assertCreated()
+        ->json('data.document_check');
+
+    expect(array_column($check['issues'], 'code'))->not->toContain('no_text');
+})->with([
+    'a sketch or photo slot' => ['LOCATION_SKETCH'],
+    'a slot with no expected document' => ['SPA_AUTHORIZATION'],
+]);
+
+it('lets the applicant keep a file it found no text in, like any other flagged file', function () {
+    ocrSays('', 0.0);
+    $id = uploadAs(ownerDraftId(), 'DTI_SEC_CDA', clearPictureWithNoText())->assertCreated()->json('data.id');
+
+    $check = $this->postJson("/api/v1/documents/{$id}/keep")->assertOk()->json('data.document_check');
+
+    expect($check['kept_at'])->not->toBeNull()
+        ->and(array_column($check['issues'], 'code'))->toBe(['no_text']);
 });
 
 it('checks readability only where the slot has no single expected document', function () {

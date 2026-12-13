@@ -106,8 +106,21 @@ export function DocumentCheckNote({
   )
 }
 
+/**
+ * The officer's short form of each issue. A switch, not a two-way ternary:
+ * when `no_text` arrived, the ternary's "anything else" branch would have told
+ * the officer a blank picture "may not be the document asked for", which is
+ * a different finding from the one the applicant was shown.
+ */
 function issueSummary(code: DocumentCheck['issues'][number]['code']): string {
-  return code === 'unreadable' ? 'may be hard to read' : 'may not be the document asked for'
+  switch (code) {
+    case 'unreadable':
+      return 'may be hard to read'
+    case 'no_text':
+      return 'no text found'
+    case 'wrong_document':
+      return 'may not be the document asked for'
+  }
 }
 
 export default DocumentCheckNote

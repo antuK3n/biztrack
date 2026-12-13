@@ -707,7 +707,12 @@ export interface DocumentCheck {
   kind: { predicted: string; probability: number; words: number } | null
   /** The kinds this slot expects; null when the slot gets the readability check only. */
   expected: string[] | null
-  issues: { code: 'unreadable' | 'wrong_document'; message: string }[]
+  /**
+   * `no_text` (document-check-2): OCR found no text at all in a file sent to
+   * a slot that asks for a text document. Kept apart from `unreadable` so a
+   * clear picture with no words in it is not called blurry.
+   */
+  issues: { code: 'unreadable' | 'no_text' | 'wrong_document'; message: string }[]
   checked_at: string
   /** Set when the applicant read the warning and kept the file anyway. */
   kept_at: string | null
