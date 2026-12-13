@@ -39,7 +39,7 @@ async function toLocation(page: Page) {
 }
 
 async function pickLine(page: Page, words: string) {
-  const search = page.getByLabel(/search for the one line of business/i)
+  const search = page.getByLabel(/type your trade or describe your business/i)
   await search.click()
   await search.fill(words)
   await expect(page.getByText(new RegExp(`trades matching “${words}”`))).toBeVisible()

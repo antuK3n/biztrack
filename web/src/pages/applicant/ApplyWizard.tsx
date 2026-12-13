@@ -2008,6 +2008,12 @@ function LinesStep({
           ])
         }
         label="Search for the one line of business you are registering"
+        /*
+         * The name while the classification assistant is on: testers read
+         * "Search" as "type an official title" and never tried "karinderya".
+         * The step's hint above still says "Choose one."
+         */
+        describeLabel="Type your trade or describe your business, e.g. karinderya, sari-sari store"
         required
       />
 

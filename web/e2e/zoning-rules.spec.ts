@@ -42,7 +42,7 @@ test.describe('the applicant', () => {
     await expect(page.getByText(/part 2 of/i).first()).toBeVisible({ timeout: 20_000 })
 
     // A sari-sari store in Longos, which is where the checklist used to open.
-    const search = page.getByLabel(/search for the one line of business/i)
+    const search = page.getByLabel(/type your trade or describe your business/i)
     await search.click()
     await search.fill('sari-sari')
     await expect(page.getByText(/trades matching “sari-sari”/)).toBeVisible()
@@ -70,7 +70,7 @@ test.describe('the applicant', () => {
     await page.getByRole('button', { name: /next/i }).click()
     await expect(page.getByText(/part 2 of/i).first()).toBeVisible({ timeout: 20_000 })
 
-    const search = page.getByLabel(/search for the one line of business/i)
+    const search = page.getByLabel(/type your trade or describe your business/i)
     await search.click()
     await search.fill('pharmacy')
     await expect(page.getByText(/trades matching “pharmacy”/)).toBeVisible()
@@ -191,7 +191,7 @@ test.describe('the applicant', () => {
     await page.getByRole('button', { name: /next/i }).click()
     await expect(page.getByText(/part 2 of/i).first()).toBeVisible({ timeout: 20_000 })
 
-    const search = page.getByLabel(/search for the one line of business/i)
+    const search = page.getByLabel(/type your trade or describe your business/i)
     const pick = async (words: string) => {
       await search.click()
       await search.fill(words)

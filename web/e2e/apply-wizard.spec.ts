@@ -235,7 +235,7 @@ test('line of business is asked once, and the one ask is the searchable picker',
 
   // Search is the thing a <select> cannot do, and it is why this is the
   // control that was kept.
-  const search = page.getByLabel(/search for the one line of business/i)
+  const search = page.getByLabel(/type your trade or describe your business/i)
   await expect(search).toBeVisible()
 
   /*
@@ -280,7 +280,7 @@ test('choosing a line of business is confirmed where it can be seen', async ({ p
   await page.getByRole('button', { name: /next/i }).click()
   await expect(page.getByText(/part 2 of/i).first()).toBeVisible({ timeout: WIZARD_PAINT_MS })
 
-  const search = page.getByLabel(/search for the one line of business/i)
+  const search = page.getByLabel(/type your trade or describe your business/i)
   await search.click()
   await search.fill('sari-sari')
   // The footer names the query it counted, so waiting on it is waiting for the
@@ -292,7 +292,9 @@ test('choosing a line of business is confirmed where it can be seen', async ({ p
   // Matched on the element, not on a role: the rows carry `role="radio"` now
   // that a filing declares one trade, so `getByRole('button')` finds nothing.
   const row = results.locator('button').first()
-  const trade = ((await row.textContent()) ?? '').replace(/PSIC\s*\d+$/, '').trim()
+  // The top row may be the classification assistant's suggestion, whose
+  // text runs on past the code: "…Best matchPSIC 47111 · matches “sari-sari”".
+  const trade = ((await row.textContent()) ?? '').replace(/(Best match)?PSIC\s*\d+.*$/, '').trim()
   await row.click()
 
   /*
@@ -372,7 +374,7 @@ test('the line of business step reads as one choice, and changing it is not an e
   await expect(page.getByText(/each one is assessed separately/i)).toHaveCount(0)
   await expect(page.getByText(/at least one line of business/i)).toHaveCount(0)
 
-  const search = page.getByLabel(/search for the one line of business/i)
+  const search = page.getByLabel(/type your trade or describe your business/i)
   await search.click()
   await search.fill('sari-sari')
   await expect(page.getByText(/trades matching “sari-sari”/)).toBeVisible()
@@ -389,7 +391,10 @@ test('the line of business step reads as one choice, and changing it is not an e
   const rows = group.getByRole('radio')
   expect(await rows.count()).toBeGreaterThan(0)
   await expect(rows.first()).toHaveAttribute('aria-checked', 'false')
-  const trade = ((await rows.first().textContent()) ?? '').replace(/PSIC\s*\d+$/, '').trim()
+  // A suggestion row runs on past the code; see the test above.
+  const trade = ((await rows.first().textContent()) ?? '')
+    .replace(/(Best match)?PSIC\s*\d+.*$/, '')
+    .trim()
   await rows.first().click()
   await expect(group).toBeHidden()
   await expect(page.getByText(trade, { exact: false }).first()).toBeVisible()
@@ -712,7 +717,7 @@ test('every line of business is reachable, and the count is stated', async ({ pa
   })
   expect(total).toBeGreaterThan(100)
 
-  const search = page.getByLabel(/search for the one line of business/i)
+  const search = page.getByLabel(/type your trade or describe your business/i)
   await search.click()
   const results = page.getByRole('radiogroup', { name: 'Line of business', exact: true })
 
@@ -851,7 +856,7 @@ test('the map is locked until the line of business and the barangay are both ans
   await expect(page.getByText(/pin placed/i)).toBeHidden()
 
   // The trade alone is not step 1: Products / Services is part of it.
-  const search = page.getByLabel(/search for the one line of business/i)
+  const search = page.getByLabel(/type your trade or describe your business/i)
   await search.click()
   await search.fill('sari-sari')
   await expect(page.getByText(/trades matching “sari-sari”/)).toBeVisible()
@@ -1778,7 +1783,7 @@ async function goToZoningStep(page: Page) {
    * very thing a renewal test is standing on.
    */
   if ((await page.getByRole('button', { name: /clear line of business/i }).count()) === 0) {
-    const search = page.getByLabel(/search for the one line of business/i)
+    const search = page.getByLabel(/type your trade or describe your business/i)
     await search.click()
     await search.fill('sari-sari')
     /*

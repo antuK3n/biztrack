@@ -63,6 +63,18 @@ it('answers nothing when the feature is switched off', function () {
     expect($this->getJson('/api/v1/psic-suggestions?q=karinderya')->assertOk()->json('data'))->toBe([]);
 });
 
+it('tells the session whether to invite a description, so the picker never promises what is switched off', function () {
+    $headers = authAs('owner@biztrack.local');
+
+    $this->withHeaders($headers)->getJson('/api/v1/auth/me')
+        ->assertOk()->assertJsonPath('data.psic_suggestions', true);
+
+    config(['ml.psic_suggestions' => false]);
+
+    $this->withHeaders($headers)->getJson('/api/v1/auth/me')
+        ->assertOk()->assertJsonPath('data.psic_suggestions', false);
+});
+
 it('knows every trade in the reference data, so none is never suggested', function () {
     $trained = array_keys(require resource_path('ml/psic/codes.php'));
     $listed = PsicCode::where('code', '!=', '00000')->pluck('code')->all();

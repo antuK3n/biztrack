@@ -172,6 +172,16 @@ class AuthController extends Controller
                  */
                 'debug_panel' => DebugPanel::allows($user),
                 /*
+                 * Whether the PSIC picker offers the Smart Business
+                 * Classification Assistant's suggestions (config
+                 * `ml.psic_suggestions`, env ML_PSIC_SUGGESTIONS). On the
+                 * session so the picker's label can invite a description
+                 * before anything is typed, and say nothing of the kind while
+                 * the switch is off. The endpoint still answers nothing when
+                 * off, whatever the web app believes.
+                 */
+                'psic_suggestions' => (bool) config('ml.psic_suggestions', true),
+                /*
                  * Whether this account is barred, and where its owner takes it
                  * (App\Support\AccountRestriction). On the session payload because
                  * the answer governs the whole session: the shell raises the

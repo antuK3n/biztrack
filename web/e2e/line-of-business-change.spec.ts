@@ -32,7 +32,7 @@ test('changing the line of business keeps the barangay and the pin, and the map 
   await page.getByRole('button', { name: /next/i }).click()
   await expect(page.getByText(/part 2 of/i).first()).toBeVisible({ timeout: 20_000 })
 
-  const search = page.getByLabel(/search for the one line of business/i)
+  const search = page.getByLabel(/type your trade or describe your business/i)
   const pick = async (words: string) => {
     await search.fill(words)
     await expect(page.getByText(new RegExp(`trades matching “${words}”`))).toBeVisible()

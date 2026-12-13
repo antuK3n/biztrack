@@ -218,7 +218,7 @@ async function pinAtMapCentre(page: Page) {
 async function completeZoningStep(page: Page) {
   const declared = page.getByRole('button', { name: /clear line of business/i })
   if ((await declared.count()) === 0) {
-    const search = page.getByLabel(/search for the one line of business/i)
+    const search = page.getByLabel(/type your trade or describe your business/i)
     await search.click()
     await search.fill('sari-sari')
     // The footer names the query it counted, so it appears only once the rows

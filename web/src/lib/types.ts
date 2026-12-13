@@ -61,6 +61,13 @@ export interface User {
    * as the flags above.
    */
   debug_panel?: boolean
+  /*
+   * Whether the PSIC picker offers the classification assistant's
+   * suggestions: the server's ML_PSIC_SUGGESTIONS switch. The picker's label
+   * invites a description only while this is true. Optional for the same
+   * reason as the flags above.
+   */
+  psic_suggestions?: boolean
   roles: string[]
   permissions: string[]
   /**
