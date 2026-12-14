@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Support\Audit;
 use App\Support\PaymentAudit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class AuditLogController extends Controller
             'auditable_type' => ['sometimes', 'nullable', 'string', 'max:60'],
             'auditable_id' => ['sometimes', 'nullable', 'integer'],
             'user_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
-            // Only the rows that kept a removed record (Audit Log 1).
+            // Only the rows whose action deleted the record (Audit::REMOVALS).
             'removed' => ['sometimes', 'boolean'],
             // A named family of actions; `payments` is the only one so far.
             'group' => ['sometimes', 'nullable', Rule::in(['payments'])],
@@ -84,12 +85,18 @@ class AuditLogController extends Controller
             $query->where('user_id', (int) $userId);
         }
         /*
-         * "Removed": every delete or retire, which is exactly the rows
-         * Audit::removed() (or a retire passing a snapshot) wrote — a copy of
-         * the record is what makes a row a removal, so that is what is asked.
+         * "Removed": the rows whose action deleted the record, by its action
+         * key (Audit::REMOVALS).
+         *
+         * It asked for any row with a copy of the record, on the reasoning
+         * that a copy is what makes a row a removal. It is not: a suspension,
+         * a revocation or a deactivation keeps the record as it stood before
+         * the change too, so suspending a business listed the business, every
+         * permit it held and an officer's deactivation as removed, though
+         * nothing was deleted (manuscript Appendix 4, TC052, Run 1).
          */
         if ($request->boolean('removed')) {
-            $query->whereNotNull('snapshot');
+            $query->whereIn('action', Audit::REMOVALS);
         }
         /*
          * "Payments": every row about a payment, a receipt or the payment
@@ -112,6 +119,13 @@ class AuditLogController extends Controller
             'auditable_id' => $log->auditable_id,
             'changes' => $log->changes,
             'snapshot' => $log->snapshot,
+            /*
+             * Whether the action deleted the record, so the screen tags the
+             * row "Removed" off the same rule as the filter above. A row with
+             * a snapshot and `removed: false` kept the record as it stood
+             * before that change.
+             */
+            'removed' => Audit::isRemoval($log->action),
             /*
              * The receipt photos a payment row is about, for Details to show:
              * id, type and name, never the stored path. Empty on every other

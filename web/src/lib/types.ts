@@ -2790,10 +2790,19 @@ export interface AuditLog {
   auditable_id: number | null
   changes: Record<string, unknown> | null
   /**
-   * The record as it stood before a delete or retire (Audit Log 1). Null on
-   * every row that removed nothing.
+   * The record as it stood before the action (Audit Log 1): before a delete,
+   * or before a change that took it out of use, such as a suspension or a
+   * deactivation. Null on every other row. A copy does not make a row a
+   * removal; `removed` says that.
    */
   snapshot: Record<string, unknown> | null
+  /**
+   * Whether the action deleted the record (App\Support\Audit::REMOVALS), the
+   * same rule the "Removed" filter asks the server for. Decided by the action:
+   * reading any snapshot as a deletion tagged suspensions and deactivations
+   * "Removed" (manuscript Appendix 4, TC052).
+   */
+  removed: boolean
   /**
    * The receipt files a payment row is about (App\Support\PaymentAudit):
    * a counter payment's proofs, or the proof a submitted or rejected row
