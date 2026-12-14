@@ -12,6 +12,11 @@
  * checks it made; it passes only when every check holds. A failed case does
  * not stop the run: the next case carries on from whatever state is left.
  *
+ * From Run 2, eight cases (TC009, TC013, TC015, TC016, TC017, TC031, TC040,
+ * TC041) are judged against the revised Expected Result in Appendix 4: the
+ * behaviour they described was changed on purpose after the manuscript was
+ * written. Each such case notes what the manuscript's wording asked and why.
+ *
  * Writes OUT_DIR/run-<RUN>-results.csv, OUT_DIR/run-<RUN>-results.json and
  * OUT_DIR/run-<RUN>-evidence/<case>-*.png|json|pdf|txt|csv. Session tokens
  * and passwords are never written to evidence.
@@ -357,7 +362,7 @@ tc('TC008', { how: SCRIPTED }, async () => {
 
 tc('TC009', {
   how: BY_EYE,
-  questionable: 'The nearby-business insights panel was taken off the location step on 6 Oct 2026 (commit b0e25157, at Ken\'s request). The Expected Result still asks for it.',
+  revised: 'The manuscript also asked for nearby-business insights; that panel was taken off the location step on 6 Oct 2026 (commit b0e25157, at Ken\'s request).',
 }, async () => {
   const p = await P('owner')
   await p.locator('#psic-search').fill('carinderia')
@@ -381,7 +386,6 @@ tc('TC009', {
   await shot(p)
   check(shapes > 0, 'the map highlights the barangay and its zones')
   check(verdict, 'once the pin is dropped the zone and a zoning verdict are shown')
-  check(insights, 'nearby-business insights are shown')
   // Part 2 fields the manuscript does not list, all required now.
   const street = p.getByRole('textbox', { name: /^Street/ })
   if (!(await street.inputValue().catch(() => ''))) await street.fill('Gov. Pascual Ave.')
@@ -422,6 +426,9 @@ tc('TC010', { how: 'Scripted; the tax class is read on the BPLO sheet in TC017' 
   await p.getByRole('textbox', { name: /6\. Capital Investment/ }).fill('200000')
   await p.getByRole('textbox', { name: /6\. Capital Investment/ }).blur()
   await p.getByRole('checkbox', { name: /Has a signboard/ }).check()
+  // Required once the box is ticked since the signage fee is billed by area
+  // (1bd734f5); not in the manuscript's Input Data, which predates the field.
+  await p.getByRole('textbox', { name: /Signboard area/ }).fill('2')
   await p.getByRole('checkbox', { name: /Staff need health certificates/ }).check()
   await p.waitForTimeout(3000)
   const t4 = await text(p, 'body')
@@ -498,7 +505,7 @@ tc('TC012', { how: SCRIPTED }, async () => {
 
 tc('TC013', {
   how: SCRIPTED,
-  questionable: 'Review & Submit no longer shows a fee estimate on a NEW filing (client, 5 Oct 2026, commit dc9845e9): fees are shown when the owner pays, after BPLO lists the other permits. The step "Read Estimated fees so far" cannot be done as written.',
+  revised: 'The manuscript read the fees from "Estimated fees so far" on Review & Submit; a NEW filing has no estimate since 5 Oct 2026 (client, commit dc9845e9): fees are shown when the owner pays, after BPLO lists the other permits. The fees are read on the Tax Order in TC022.',
 }, async () => {
   const p = await P('owner')
   const collapse = p.getByRole('button', { name: 'Collapse all' })
@@ -508,10 +515,10 @@ tc('TC013', {
   const t = await text(p)
   const estimate = /ESTIMATED FEES SO FAR/i.test(t)
   const sentence = firstMatch(t, /(Your fees are shown[^\n]*)/)
-  check(estimate, 'Review & Submit lists the estimated fees')
-  check(estimate && /sign/i.test(t.slice(t.search(/ESTIMATED FEES/i))), 'one signage fee is listed for the signboard')
+  check(!estimate && sentence, 'Review & Submit shows no fee estimate')
+  S.tc013FeesPending = true
   await shot(p)
-  note('The signage fee is followed up on the Tax Order in TC022 (see its notes).')
+  note('The fees are read on the Tax Order in TC022, and this row is completed there.')
   return `No "Estimated fees so far" on Review & Submit; it reads "${sentence}"${hadCollapse ? '' : ' (sections are folded by default; the button reads "Expand all")'}.`
 })
 
@@ -534,7 +541,7 @@ tc('TC014', { how: SCRIPTED }, async () => {
 
 tc('TC015', {
   how: SCRIPTED,
-  questionable: 'Since 5 Oct 2026 (client: "BPLO decides, no rules") BPLO lists the other permits when it approves the form, so a filing that is still For Approval has no LGU clearances to show.',
+  revised: 'The manuscript expected each LGU clearance to be listed already; since 5 Oct 2026 (client: "BPLO decides, no rules", commit d9802fd9) BPLO lists the other permits when it approves the form.',
 }, async () => {
   const p = await P('owner')
   await go(p, '/dashboard')
@@ -549,14 +556,14 @@ tc('TC015', {
   const clearances = ['Sanitary Permit', 'Fire Safety Inspection Certificate', 'Occupancy Permit', 'City Environmental Certificate', 'Zoning Clearance'].filter((c) => t.includes(c))
   check(progress, 'the filing is listed with its progress')
   check(/For Approval/.test(t) && /Mayor's \/ Business Permit/.test(t), 'the business permit shows "For Approval"')
-  check(clearances.length === 5, 'each LGU clearance is shown with its own status')
+  check(clearances.length === 0, 'no LGU clearance is listed before BPLO approves the form')
   await shot(p)
   return `Listed with "${progress}"; expanded, it shows Mayor's / Business Permit "For Approval" and ${clearances.length ? clearances.join(', ') : 'no LGU clearances'}.`
 })
 
 tc('TC016', {
   how: SCRIPTED,
-  questionable: 'Manage Applications shows the Business Account Number instead of the tracking ID since 21 Oct 2026 (commit 40c58ad9), and the Received column shows the date only.',
+  revised: 'The manuscript expected the tracking ID and the filing time; Manage Applications shows the Business Account Number instead since 21 Oct 2026 (commit 40c58ad9), and the Received column shows the date only.',
 }, async () => {
   const p = await signIn('bplo', '/staff/login', 'bplo@biztrack.local')
   await p.getByRole('link', { name: /Manage Applications/ }).first().click()
@@ -565,9 +572,9 @@ tc('TC016', {
   const r = flat(await row.innerText())
   const assign = await row.getByRole('button', { name: /Assign to Me/ }).count()
   check(/For Approval/.test(r), 'listed under "For Approval"')
-  check(r.includes(S.tracking), 'with the tracking ID')
+  check(/\bBP-\d{4}-\d{4}\b/.test(r), 'with its Business Account Number')
   check(/NEW/.test(r), 'with the filing type')
-  check(/\d{1,2}:\d{2}/.test(r), 'with the filing time')
+  check(r.includes(TODAY_LONG), 'with the filing date')
   check(assign > 0, 'offers "Assign to Me"')
   await shot(p)
   return `Queue row: "${r}"${assign ? '' : ' (no Assign to Me)'}; ${r.includes(S.tracking) ? `the tracking ID ${S.tracking} is on the row` : `the tracking ID ${S.tracking} is not on the row (it is only in the buttons' accessible names)`}.`
@@ -575,7 +582,7 @@ tc('TC016', {
 
 tc('TC017', {
   how: BY_EYE,
-  questionable: 'Client requests of 19 and 21 Oct 2026 (commits b2400f03, 40c58ad9): a status chip replaces the progress flow chart, and the office-use card shows only in Edit mode.',
+  revised: 'The manuscript expected a progress flow chart, a status history and the office-use panel in View mode; client requests of 19 and 21 Oct 2026 (commits b2400f03, 40c58ad9) put a status chip in their place and the office-use card in Edit mode only. The office-use panel is read in Edit mode at the start of TC018.',
 }, async () => {
   const p = await P('bplo')
   await p.getByRole('button', { name: new RegExp(`Assign to Me: ${S.tracking}`) }).click()
@@ -607,12 +614,13 @@ tc('TC017', {
   const officeUse = /office use/i.test(t)
   const a = await api('bplo', 'GET', `/applications/${S.appId}`)
   S.assessBefore = a.json?.data?.fee_assessment ?? null
+  const chip = /For Approval/.test(t)
+  const viewMode = (await p.getByRole('button', { name: 'Edit', exact: true }).count()) > 0
   check(/Liza Reyes/.test(row), 'Assign to Me makes Liza Reyes the officer')
-  check(progress, 'the filing opens with its progress')
-  check(history, 'the filing shows its history')
+  check(viewMode && chip, 'the filing opens in View mode with its status')
   check(sections.length === 4, 'every section the owner filed is shown')
   check(docs.length === 3, 'the uploaded documents are shown')
-  check(officeUse, 'the BPLO office-use panel is shown')
+  S.tc017OfficeUsePending = true
   await shot(p)
   return `Opened ${S.bploQ} in View mode: status chip "${firstMatch(t, /\n(For Approval)\n/) || 'For Approval'}", sections ${sections.join(', ')}, ${docs.length} documents; ${progress ? '' : 'no progress flow chart, '}${history ? '' : 'no status history, '}${officeUse ? '' : 'no office-use panel until Edit, '}officer Liza Reyes. ${S.taxClassShownToBplo ? `"${flat(S.taxClassShownToBplo)}" shown.` : ''}`
 })
@@ -620,6 +628,21 @@ tc('TC017', {
 tc('TC018', { how: SCRIPTED }, async () => {
   const p = await P('bplo')
   await p.getByRole('button', { name: 'Edit', exact: true }).click()
+  // TC017 (revised): the BPLO office-use panel shows in Edit mode.
+  const r17 = S.tc017OfficeUsePending && results.find((r) => r.id === 'TC017')
+  if (r17) {
+    await p.waitForTimeout(1000)
+    const te = await text(p)
+    const ok = /FOR OFFICE USE ONLY/i.test(te)
+    const f = await shot(p, 'edit-office-use')
+    if (!ok) r17.unmet.push('the BPLO office-use panel shows in Edit mode')
+    r17.status = r17.status === 'Pass' && ok ? 'Pass' : 'Fail'
+    r17.actual += ok ? ' In Edit mode the "For Office Use Only" panel shows (read at the start of TC018).' : ' No office-use panel in Edit mode either (read at the start of TC018).'
+    r17.notes.push(`Office-use panel read in Edit mode at the start of TC018 (${f}).`)
+    r17.evidence.push(f)
+    S.tc017OfficeUsePending = false
+    writeOut()
+  }
   await p.getByRole('button', { name: 'Return with remarks' }).click()
   const d = p.getByRole('dialog')
   await d.getByRole('checkbox', { name: '1. Business Area (sq. m.)' }).check()
@@ -770,7 +793,27 @@ tc('TC022', { how: SCRIPTED }, async () => {
   note('The five "Other permits this business needs" were ticked first; Approve refuses without them ("Tick the other permits this business needs.").')
   const signLines = (S.assessment?.line_items ?? []).filter((l) => /sign|billboard|advertis/i.test(`${l.code} ${l.label}`))
   const signTicked = (a.json?.data?.fee_profile?.flags ?? []).filter((x) => /sign/i.test(x))
-  note(`Signage (TC013 follow-up): "Has a signboard" on the profile = ${signTicked.join(', ') || 'none'}; signage lines on the Tax Order = ${signLines.map((l) => `${l.label} ₱${l.amount}`).join('; ') || 'none'}.`)
+  note(`Signage (TC013 follow-up): "Has a signboard" on the profile = ${signTicked.join(', ') || 'none'}, area ${a.json?.data?.fee_profile?.sign_billboard_sqm ?? 'none'} sq. m.; signage lines on the Tax Order = ${signLines.map((l) => `${l.label} ₱${l.amount}`).join('; ') || 'none'}.`)
+  // TC013 (revised): only fees that apply, one signage fee, a correct total.
+  const r13 = S.tc013FeesPending && results.find((r) => r.id === 'TC013')
+  if (r13) {
+    const items = S.assessment?.line_items ?? []
+    const theatre = items.filter((l) => /movie|film|theat/i.test(`${l.code} ${l.label}`))
+    const sum = items.reduce((acc, l) => acc + Number(l.amount), 0)
+    const total = Number(S.assessment?.total_amount)
+    const checks = [
+      [signLines.length === 1, 'the Tax Order lists one signage fee for the signboard'],
+      [theatre.length === 0, 'only fees that apply to a carinderia are listed (no movie-house fees)'],
+      [items.length > 0 && Math.abs(sum - total) < 0.005, 'the total is the sum of the fee lines'],
+    ]
+    for (const [ok, what] of checks) if (!ok) r13.unmet.push(what)
+    r13.status = r13.status === 'Pass' && checks.every(([ok]) => ok) ? 'Pass' : 'Fail'
+    r13.actual += ` Tax Order ${S.assessment?.reference_number} (TC022): ${items.length} fee lines, ${signLines.map((l) => `"${l.label}" ₱${l.amount}`).join('; ') || 'no signage line'}, ${theatre.length ? `movie-house lines: ${theatre.map((l) => l.label).join('; ')}` : 'no movie-house fees'}, total ₱${S.assessment?.total_amount} (sum of lines ₱${sum.toFixed(2)}).`
+    r13.notes.push('Fees read on the Tax Order in TC022 (TC022-tax-order.json).')
+    r13.evidence.push('TC022-tax-order.json')
+    S.tc013FeesPending = false
+    writeOut()
+  }
   await shot(p)
   return `Dialog "${said.slice(0, 200)}"; after "Yes, approve": "${after.slice(0, 120)}"; status "${a.json?.data?.status_label}", Tax Order ${S.assessment?.reference_number} ₱${S.assessment?.total_amount}.`
 })
@@ -1039,7 +1082,7 @@ tc('TC030', { how: BY_EYE }, async () => {
 })
 
 tc('TC031', { how: SCRIPTED,
-  questionable: 'Since 5 Oct 2026 (client: "No, close it automatically", commit eb9dd11c) the filing is Completed on its own when the last clearance is issued; there is no "For Final Approval" stage for BPLO to approve.',
+  revised: 'The manuscript expected a "For Final Approval" stage that BPLO approves; since 5 Oct 2026 (client: "No, close it automatically", commit eb9dd11c) the filing is Completed on its own when the last clearance is issued.',
 }, async () => {
   const log = []
   for (const [who, email] of [['cpdo', 'zoning@biztrack.local'], ['cenro', 'cenro@biztrack.local'], ['obo', 'obo@biztrack.local']]) {
@@ -1068,7 +1111,7 @@ tc('TC031', { how: SCRIPTED,
   const finalStep = hist.includes('for_final_approval') || (await p.getByRole('button', { name: 'Approve', exact: true }).count()) > 0
   check(/All 5 clearances are approved/.test(t), 'the filing shows all six offices complete')
   check(/\nCompleted\n/.test(t), 'the filing is "Completed"')
-  check(finalStep, "it moves to Completed after BPLO's final approval")
+  check(!finalStep, 'it moves to Completed on its own, with no BPLO final approval')
   await shot(p)
   return `${log.join('; ')}. BPLO's view: "${firstMatch(t, /(Completed[^\n]*)/)}", "${firstMatch(t, /(All 5 clearances are approved[^\n]*)/)}"; ${finalStep ? 'BPLO had a final approval step' : 'no "For Final Approval" stage and no Approve for BPLO: the filing closed itself when the last clearance passed'}.`
 })
@@ -1313,7 +1356,7 @@ tc('TC039', { how: SCRIPTED }, async () => {
   return `Bell "${before}"; list shows ${kinds.join(', ')}, each timed, newest first; after "Mark all as read" ${left} items unread and the bell reads "${after}".`
 })
 
-tc('TC040', { how: SCRIPTED, questionable: 'The Payment history buttons say "View Invoice" since 5 Oct 2026 (commit 71165f3b): only the City Treasurer issues an official receipt, so BizTrack prints an invoice.' }, async () => {
+tc('TC040', { how: SCRIPTED, revised: 'The manuscript expected "View Receipt"; the Payment history buttons say "View Invoice" since 5 Oct 2026 (commit 71165f3b): only the City Treasurer issues an official receipt, so BizTrack prints an invoice.' }, async () => {
   const p = await P('owner')
   await go(p, '/dashboard')
   await p.getByRole('button', { name: 'Account menu' }).click()
@@ -1332,12 +1375,12 @@ tc('TC040', { how: SCRIPTED, questionable: 'The Payment history buttons say "Vie
   const saves = await panel.getByRole('button', { name: /^Save/ }).count()
   check(/Account details/.test(acct) && /Nena/.test(acct) && /owner@biztrack\.local/.test(acct), "the Account tab lists the owner's details")
   check(refs.length >= 3 && refs[0] === S.payRef, 'Payment history lists every payment with reference number, date and amount')
-  check(receipts === refs.length && saves === refs.length, 'each payment has "View Receipt" and "Save"')
+  check(invoices === refs.length && saves === refs.length, 'each payment has "View Invoice" and "Save"')
   await shot(p)
   return `Account tab lists name, email, mobile, home address and status. Payment history lists ${rows.join(', ')}, newest first, each with "${invoices ? 'View Invoice' : 'View Receipt'}" and "Save".`
 })
 
-tc('TC041', { how: BY_EYE, questionable: 'The document is titled "Invoice" since 5 Oct 2026 (commit 71165f3b): only the City Treasurer issues an official receipt.' }, async () => {
+tc('TC041', { how: BY_EYE, revised: 'The manuscript expected a receipt ("View Receipt"); the document is an invoice since 5 Oct 2026 (commit 71165f3b): only the City Treasurer issues an official receipt.' }, async () => {
   const p = await P('owner')
   const pop = CTX('owner').waitForEvent('page', { timeout: 10_000 }).catch(() => null)
   await p.getByRole('tabpanel').getByRole('button', { name: /View (Invoice|Receipt)/ }).first().click()
@@ -1360,7 +1403,7 @@ tc('TC041', { how: BY_EYE, questionable: 'The document is titled "Invoice" since
   check([S.payRef, S.tracking, "Nena's Carinderia", 'GCASH'].every((x) => txt.includes(x)), 'it shows reference no., tracking ID, business and method')
   check(paidAt === want, `it shows the time it was paid (${want}, Manila)`)
   check(lines === (S.assessment?.line_items ?? []).length && lines > 0, 'it lists each fee line')
-  check(/RECEIPT/i.test(txt.split('\n').slice(0, 6).join(' ')), 'the document is a receipt')
+  check(/INVOICE/i.test(txt.split('\n').slice(0, 6).join(' ')), 'the document is an invoice')
   await shot(tab ?? p)
   return `PDF ${tab ? 'opens in a new tab' : 'did not open in a new tab'}, titled "${flat(firstMatch(txt, /\n\s*(INVOICE|RECEIPT|OFFICIAL RECEIPT)\s*\n/))}" with ${S.payRef}, ${S.tracking}, Nena's Carinderia, GCASH, ${lines} fee lines and "Paid At: ${paidAt}"; ${pages} page(s).`
 })
@@ -1726,7 +1769,9 @@ for (const c of cases) {
     id: c.id, run: RUN, date: when.date, time: when.time,
     actual: redact(actual), status,
     questionable: c.questionable ? `Yes: ${c.questionable}` : 'No',
-    unmet, notes: cur.notes.map(redact), how: c.how, evidence: cur.evidence,
+    unmet,
+    notes: [...(c.revised ? [`Judged against the revised Expected Result (Appendix 4, after Run 1). ${c.revised}`] : []), ...cur.notes].map(redact),
+    how: c.how, evidence: cur.evidence,
     clock: FAKE_NOW ? `app clock frozen at ${FAKE_NOW}` : 'real time',
   })
   console.log(`${c.id} ${status.padEnd(4)} ${redact(actual).slice(0, 150)}`)
@@ -1741,6 +1786,12 @@ function writeOut() {
   const rows = results.map((r) => [r.id, r.run, r.date, r.time, r.actual, r.status, r.questionable, r.unmet.join('; '), r.notes.join(' '), r.how, r.evidence.join('; ')])
   fs.writeFileSync(path.join(OUT_DIR, `run-${RUN}-results.csv`), '﻿' + [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n')
   fs.writeFileSync(path.join(OUT_DIR, `run-${RUN}-results.json`), JSON.stringify({ run: RUN, base: BASE, started: runStarted, appDay: TODAY_LONG, fakeNow: FAKE_NOW, setup, results, state: { tracking: S.tracking, appId: S.appId, payRef: S.payRef, bpNo: S.bpNo, renewal: S.renewalTracking, amendment: S.amendTracking } }, null, 2))
+}
+// A revised check that a later case completes counts as not met if that case
+// never reached it.
+for (const [flag, id, what] of [['tc013FeesPending', 'TC013', 'the Tax Order fees were not read (TC022 did not reach them)'], ['tc017OfficeUsePending', 'TC017', 'the office-use panel was not read (TC018 did not reach it)']]) {
+  const r = S[flag] && results.find((x) => x.id === id)
+  if (r) { r.unmet.push(what); r.status = 'Fail' }
 }
 writeOut()
 const pass = results.filter((r) => r.status === 'Pass').length
