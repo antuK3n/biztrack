@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangleIcon, BuildingIcon } from '../../components/icons'
 import { Modal } from '../../components/ui/Modal'
@@ -28,7 +28,9 @@ import { RequiredReason } from './PermitStatusDialogs'
  * those businesses can be changed — trying opens a modal saying the owner is
  * blacklisted. Reinstating returns the businesses the blacklisting suspended.
  * The owner is notified each time, and their sign-in raises the blacklist
- * modal (AccountRestrictedModal) for as long as it stands.
+ * modal (AccountRestrictedModal) for as long as it stands. Every change, of an
+ * owner or of a business, is reviewed before it is written ("The second step",
+ * below).
  */
 
 type OwnerFilter = 'all' | 'active' | 'blacklisted'
@@ -295,42 +297,166 @@ export function OwnersPage() {
   )
 }
 
+/*
+ * ── The second step ──────────────────────────────────────────────────────
+ *
+ * Neither dialog below writes on its first press. What they write is
+ * somebody's livelihood: a suspension stops a business trading, and a
+ * blacklisting bars the owner and everything they hold [client,
+ * 27 September 2026: "sa lahat ng major decision ... dapat modal na
+ * confirmation"]. "Review this change" turns the dialog into the question,
+ * named for the act ("Blacklist Juan Ramos?"), with what it does and the
+ * reason going on the record; only the verb on its button writes.
+ *
+ * The step was built in e74388d4 (28 September 2026) and went missing when
+ * this page became one row per owner (7f7c32b9, 5 October), with nothing on
+ * record deciding to drop it; "Save status" then wrote at once. Appendix 4
+ * TC049 and TC050 expect it, so it is back, worded as it was then.
+ *
+ * One dialog, two views, rather than a second overlay on top: stacked
+ * dialogs mean two focus traps and an Escape whose meaning depends on which
+ * you believe is in front. Back returns to the form with everything still
+ * typed.
+ */
+
+/** The question the review asks, named for the act rather than "Confirm?". */
+function confirmQuestion(status: BusinessStatus, name: string): string {
+  if (status === 'blacklisted') return `Blacklist ${name}?`
+  if (status === 'suspended') return `Suspend ${name}?`
+  if (status === 'flagged') return `Flag ${name} for watching?`
+  return `Restore ${name} to active?`
+}
+
+/** The verb on the button, so the last thing read is what will happen. */
+function confirmVerb(status: BusinessStatus): string {
+  if (status === 'blacklisted') return 'Blacklist this owner'
+  if (status === 'suspended') return 'Suspend this business'
+  if (status === 'flagged') return 'Flag this business'
+  return 'Restore to active'
+}
+
+/**
+ * What each status DOES, said at the moment of committing. The words alone do
+ * not say whether the owner can still file, and that is the whole question a
+ * sanction turns on. Restored from before 7f7c32b9; each still holds:
+ * OwnerSanction suspends every business and permit, and
+ * Business::ownerIsBlacklisted() bars one registered afterwards.
+ */
+const CONSEQUENCE: Record<BusinessStatus, string> = {
+  active:
+    'The business can file and renew as normal, and any permits suspended by an earlier sanction are restored.',
+  flagged:
+    'A note to watch this business. Nothing is blocked — it can still file and renew, and its permits are untouched.',
+  suspended:
+    'This business cannot file or renew, and its permits are suspended, so the QR check at the counter will read them as not valid. Its owner’s other businesses are unaffected.',
+  blacklisted:
+    'The OWNER is barred, not just this business: none of the businesses registered to them can file or renew, all of their permits are suspended, and anything they register from now on is barred too.',
+}
+
+// Reinstating an owner returns only what the blacklisting suspended (OwnerSanction::reinstate).
+const OWNER_REINSTATED =
+  'The owner is reinstated. The businesses the blacklisting suspended become active again and their permits are restored; a business suspended for its own reasons stays suspended.'
+
 /* ── Buttons shared by the dialogs ────────────────────────────────────── */
 
 function DialogButtons({
+  review,
   onCancel,
-  onSave,
+  onReview,
+  onBack,
+  onConfirm,
   saving,
-  canSave,
+  canReview,
+  verb,
   destructive,
 }: {
+  review: boolean
   onCancel: () => void
-  onSave: () => void
+  onReview: () => void
+  onBack: () => void
+  onConfirm: () => void
   saving: boolean
-  canSave: boolean
+  canReview: boolean
+  verb: string
   destructive: boolean
 }) {
+  const back = useRef<HTMLButtonElement>(null)
+
+  /*
+   * The question takes the focus to Back, as Modal's `initialFocus` does for
+   * anything that cannot be undone: the confirm button sits where "Review this
+   * change" was, so an Enter pressed out of habit would otherwise answer a
+   * question nobody read.
+   */
+  useEffect(() => {
+    if (review) back.current?.focus()
+  }, [review])
+
+  const primary = `rounded-full px-5 py-2 text-sm font-semibold text-white aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
+    destructive ? 'bg-s-red hover:brightness-110' : 'bg-royal hover:bg-royal-hover'
+  }`
+
   return (
     <>
       <button
+        ref={back}
         type="button"
-        onClick={onCancel}
+        onClick={review ? onBack : onCancel}
         className="rounded-full border border-line px-5 py-2 text-sm font-semibold text-ink hover:bg-shell-deep"
       >
-        Cancel
+        {review ? 'Back' : 'Cancel'}
       </button>
       {/* aria-disabled, never disabled (AGENTS.md §6.2). */}
-      <button
-        type="button"
-        aria-disabled={!canSave || undefined}
-        onClick={onSave}
-        className={`rounded-full px-5 py-2 text-sm font-semibold text-white aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
-          destructive ? 'bg-s-red hover:brightness-110' : 'bg-royal hover:bg-royal-hover'
-        }`}
-      >
-        {saving ? 'Saving…' : 'Save status'}
-      </button>
+      {review ? (
+        <button
+          type="button"
+          aria-disabled={saving || undefined}
+          // The second click of a double-click on "Review this change" lands
+          // here; it is not an answer to the question.
+          onClick={(e) => {
+            if (e.detail < 2) onConfirm()
+          }}
+          className={primary}
+        >
+          {saving ? 'Saving…' : verb}
+        </button>
+      ) : (
+        <button type="button" aria-disabled={!canReview || undefined} onClick={onReview} className={primary}>
+          Review this change
+        </button>
+      )}
     </>
+  )
+}
+
+/** The review view: the move, what it does, and the reason going on the record. */
+function ReviewSummary({
+  name,
+  from,
+  to,
+  consequence,
+  reason,
+}: {
+  name: string
+  from: string
+  to: string
+  consequence: string
+  reason: string
+}) {
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-ink">
+        <span className="font-bold">{name}</span> moves from <span className="font-semibold">{from}</span> to{' '}
+        <span className="font-bold">{to}</span>.
+      </p>
+      <p className="rounded-lg border border-line bg-canvas px-4 py-3 text-sm text-ink-secondary">{consequence}</p>
+      <dl className="rounded-lg border border-line">
+        <div className="grid grid-cols-3 gap-3 px-4 py-3">
+          <dt className="text-xs font-semibold text-ink-muted">Reason</dt>
+          <dd className="col-span-2 text-sm text-ink">{reason}</dd>
+        </div>
+      </dl>
+    </div>
   )
 }
 
@@ -352,9 +478,11 @@ function OwnerStatusModal({
 }) {
   const to = owner.status === 'blacklisted' ? 'active' : 'blacklisted'
   const [reason, setReason] = useState('')
+  const [review, setReview] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const count = owner.businesses.length
+  const canReview = reason.trim() !== '' && !saving
 
   async function save() {
     if (saving || reason.trim() === '') return
@@ -365,7 +493,9 @@ function OwnerStatusModal({
       onChanged()
       onClose()
     } catch (err) {
+      // Back to the form, where the message shows beside what was typed.
       setError(toApiError(err).message)
+      setReview(false)
     } finally {
       setSaving(false)
     }
@@ -375,36 +505,54 @@ function OwnerStatusModal({
     <Modal
       open
       onClose={onClose}
-      title={`Change status — ${owner.name}`}
+      title={review ? confirmQuestion(to, owner.name) : `Change status — ${owner.name}`}
       description={
-        <>
-          Currently <span className="font-semibold text-ink">{owner.status_label}</span>.
-        </>
+        review ? undefined : (
+          <>
+            Currently <span className="font-semibold text-ink">{owner.status_label}</span>.
+          </>
+        )
       }
       footer={
         <DialogButtons
+          review={review}
           onCancel={onClose}
-          onSave={save}
+          onReview={() => canReview && setReview(true)}
+          onBack={() => setReview(false)}
+          onConfirm={save}
           saving={saving}
-          canSave={reason.trim() !== '' && !saving}
+          canReview={canReview}
+          verb={confirmVerb(to)}
           destructive={to === 'blacklisted'}
         />
       }
     >
-      <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">New status</p>
-      <div className="mt-2 rounded-lg border border-royal bg-royal-tint px-3 py-2.5">
-        <StatusChip tone={OWNER_TONE[to]}>{to === 'blacklisted' ? 'Blacklisted' : 'Active'}</StatusChip>
-        <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-          {to === 'blacklisted'
-            ? `${count === 1 ? 'Their business is' : `All ${count} of their businesses are`} suspended at once, and their permits stop being valid. The businesses cannot be changed until you reinstate the owner. The owner is notified and sees a notice every time they sign in.`
-            : 'The owner is reinstated. The businesses the blacklisting suspended become active again and their permits are restored; a business suspended for its own reasons stays suspended.'}
-        </p>
-      </div>
-      <ReasonField value={reason} onChange={setReason} />
-      {error && (
-        <p role="alert" className="mt-2 text-xs font-medium text-s-red">
-          {error}
-        </p>
+      {review ? (
+        <ReviewSummary
+          name={owner.name}
+          from={owner.status_label}
+          to={to === 'blacklisted' ? 'Blacklisted' : 'Active'}
+          consequence={to === 'blacklisted' ? CONSEQUENCE.blacklisted : OWNER_REINSTATED}
+          reason={reason.trim()}
+        />
+      ) : (
+        <>
+          <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">New status</p>
+          <div className="mt-2 rounded-lg border border-royal bg-royal-tint px-3 py-2.5">
+            <StatusChip tone={OWNER_TONE[to]}>{to === 'blacklisted' ? 'Blacklisted' : 'Active'}</StatusChip>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+              {to === 'blacklisted'
+                ? `${count === 1 ? 'Their business is' : `All ${count} of their businesses are`} suspended at once, and their permits stop being valid. The businesses cannot be changed until you reinstate the owner. The owner is notified and sees a notice every time they sign in.`
+                : OWNER_REINSTATED}
+            </p>
+          </div>
+          <ReasonField value={reason} onChange={setReason} />
+          {error && (
+            <p role="alert" className="mt-2 text-xs font-medium text-s-red">
+              {error}
+            </p>
+          )}
+        </>
       )}
     </Modal>
   )
@@ -468,6 +616,7 @@ function BusinessStatusModal({
 }) {
   const [choice, setChoice] = useState<BusinessStatus | ''>('')
   const [reason, setReason] = useState('')
+  const [review, setReview] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -502,6 +651,9 @@ function BusinessStatusModal({
     )
   }
 
+  const canReview = choice !== '' && reason.trim() !== '' && !saving
+  const currently = BUSINESS_STATUS[business.status]?.label ?? business.status_label
+
   async function save() {
     if (saving || choice === '' || reason.trim() === '') return
     setSaving(true)
@@ -511,7 +663,9 @@ function BusinessStatusModal({
       onChanged()
       onClose()
     } catch (err) {
+      // Back to the form, where the message shows beside what was typed.
       setError(toApiError(err).message)
+      setReview(false)
     } finally {
       setSaving(false)
     }
@@ -521,57 +675,74 @@ function BusinessStatusModal({
     <Modal
       open
       onClose={onClose}
-      title={`Change status — ${business.name}`}
+      title={review && choice !== '' ? confirmQuestion(choice, business.name) : `Change status — ${business.name}`}
       description={
-        <>
-          Owned by {owner.name}. Currently{' '}
-          <span className="font-semibold text-ink">{BUSINESS_STATUS[business.status]?.label ?? business.status_label}</span>.
-        </>
+        review ? undefined : (
+          <>
+            Owned by {owner.name}. Currently <span className="font-semibold text-ink">{currently}</span>.
+          </>
+        )
       }
       footer={
         <DialogButtons
+          review={review}
           onCancel={onClose}
-          onSave={save}
+          onReview={() => canReview && setReview(true)}
+          onBack={() => setReview(false)}
+          onConfirm={save}
           saving={saving}
-          canSave={choice !== '' && reason.trim() !== '' && !saving}
+          canReview={canReview}
+          verb={choice === '' ? '' : confirmVerb(choice)}
           destructive={choice === 'suspended'}
         />
       }
     >
-      <fieldset>
-        <legend className="text-xs font-bold uppercase tracking-wide text-ink-muted">New status</legend>
-        <div className="mt-2 space-y-2">
-          {BUSINESS_CHOICES.filter((c) => c.value !== business.status).map((c) => (
-            <label
-              key={c.value}
-              className={`flex cursor-pointer gap-3 rounded-lg border px-3 py-2.5 ${
-                choice === c.value ? 'border-royal bg-royal-tint' : 'border-line hover:border-ink-muted'
-              }`}
-            >
-              <input
-                type="radio"
-                name="business-status"
-                value={c.value}
-                checked={choice === c.value}
-                onChange={() => setChoice(c.value)}
-                className="mt-1 accent-royal"
-              />
-              <span className="min-w-0">
-                <StatusChip tone={businessTone(c.value)}>{BUSINESS_STATUS[c.value].label}</StatusChip>
-                <span className="mt-1 block text-xs leading-relaxed text-ink-secondary">{c.says}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <p className="mt-2 text-xs text-ink-muted">
-        To blacklist, use Change status on the owner’s row — a blacklisting is of the owner, not of one business.
-      </p>
-      <ReasonField value={reason} onChange={setReason} choiceMade={choice !== ''} />
-      {error && (
-        <p role="alert" className="mt-2 text-xs font-medium text-s-red">
-          {error}
-        </p>
+      {review && choice !== '' ? (
+        <ReviewSummary
+          name={business.name}
+          from={currently}
+          to={BUSINESS_STATUS[choice].label}
+          consequence={CONSEQUENCE[choice]}
+          reason={reason.trim()}
+        />
+      ) : (
+        <>
+          <fieldset>
+            <legend className="text-xs font-bold uppercase tracking-wide text-ink-muted">New status</legend>
+            <div className="mt-2 space-y-2">
+              {BUSINESS_CHOICES.filter((c) => c.value !== business.status).map((c) => (
+                <label
+                  key={c.value}
+                  className={`flex cursor-pointer gap-3 rounded-lg border px-3 py-2.5 ${
+                    choice === c.value ? 'border-royal bg-royal-tint' : 'border-line hover:border-ink-muted'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="business-status"
+                    value={c.value}
+                    checked={choice === c.value}
+                    onChange={() => setChoice(c.value)}
+                    className="mt-1 accent-royal"
+                  />
+                  <span className="min-w-0">
+                    <StatusChip tone={businessTone(c.value)}>{BUSINESS_STATUS[c.value].label}</StatusChip>
+                    <span className="mt-1 block text-xs leading-relaxed text-ink-secondary">{c.says}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <p className="mt-2 text-xs text-ink-muted">
+            To blacklist, use Change status on the owner’s row — a blacklisting is of the owner, not of one business.
+          </p>
+          <ReasonField value={reason} onChange={setReason} choiceMade={choice !== ''} />
+          {error && (
+            <p role="alert" className="mt-2 text-xs font-medium text-s-red">
+              {error}
+            </p>
+          )}
+        </>
       )}
     </Modal>
   )
