@@ -1249,7 +1249,7 @@ final class DashboardAnalytics
     }
 
     /**
-     * Active businesses per line of business.
+     * Active businesses per main line of business: each business once.
      *
      * Grouped by PSIC code, using `psic_codes.title`. The mockup shows broader
      * buckets ("Retail — general"); those would need a PSIC division-to-label
@@ -1257,13 +1257,45 @@ final class DashboardAnalytics
      * the screen that no column can be checked against. So the real, narrower
      * PSIC titles are what is ranked.
      *
+     * ── ONE BUSINESS, ONE CATEGORY: ITS MAIN LINE ────────────────────────────
+     *
+     * A business is counted under its MAIN line only: the first by id, which
+     * is the line the new-application form wrote first and the one every
+     * screen shows as the business's trade (AmendableFields' `line_primary`
+     * reads the same row). This counted every line. A business with two lines
+     * in two categories was in both rows, and computeShares() sums the rows,
+     * so it was two of the "active businesses with a category on record": a
+     * total that disagreed with the Active Businesses card on the same screen
+     * (manuscript TC053, Run 1, 14 December 2026: 2 against 1; the panel
+     * review of 7 August 2026 found 472 against 470). It also broke the
+     * panel's own definition, "Each business counts under its main category
+     * only" (AnalyticsDefinitions, `top_lines_of_business`).
+     *
+     * Counting a business in every category it carries, against a total of
+     * distinct businesses, was the other way to stop the double count. It
+     * was not taken: the shares of the five rows could then add up to more
+     * than 100, and the written definition would be the false sentence
+     * instead of the total. With one line each, the rows sum to the total,
+     * the total is the businesses the card counts (less any with no line on
+     * record), and every share is a share of businesses. Every line is still
+     * on the map's line filter (mapFacts) and in Reports, which count a
+     * business under each of its kinds and say so.
+     *
+     * If the register ever marks a line as the main one, read that flag here
+     * instead of the lowest id.
+     *
      * @return list<array{industry: string, psic_code: string, count: int}>
      */
     private static function lineOfBusinessFacts(CarbonImmutable $today, ?array $scope = null): array
     {
+        $mainLines = DB::table('business_lines')
+            ->whereIn('business_id', self::activeBusinesses($today, $scope))
+            ->groupBy('business_id')
+            ->select(DB::raw('min(id)'));
+
         return DB::table('business_lines')
             ->join('psic_codes', 'psic_codes.id', '=', 'business_lines.psic_code_id')
-            ->whereIn('business_lines.business_id', self::activeBusinesses($today, $scope))
+            ->whereIn('business_lines.id', $mainLines)
             ->groupBy('psic_codes.id', 'psic_codes.code', 'psic_codes.title')
             ->orderBy('psic_codes.code')
             ->get([
