@@ -9,7 +9,8 @@ class AuditLog extends Model
 {
     protected $fillable = [
         'user_id', 'action', 'auditable_type', 'auditable_id', 'changes', 'ip_address',
-        // The removed record itself; written only by Audit::removed().
+        // The record as it stood before the action: one deleted (Audit::removed())
+        // or one a change took out of use, such as a suspension (Audit::snapshot()).
         'snapshot',
     ];
 

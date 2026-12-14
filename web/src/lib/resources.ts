@@ -1918,9 +1918,11 @@ export interface AuditLogFilters extends PageParams {
   /** The actor, by user id. */
   user_id?: number
   /**
-   * Removals only — deletes and retires, which carry a copy of the record.
-   * Sent as 1, not `true`: Axios writes a boolean as the string "true", which
-   * Laravel's `boolean` rule refuses.
+   * Removals only: the rows whose action deleted the record
+   * (App\Support\Audit::REMOVALS). Not a suspension or a deactivation,
+   * although those keep a copy of the record too. Sent as 1, not `true`:
+   * Axios writes a boolean as the string "true", which Laravel's `boolean`
+   * rule refuses.
    */
   removed?: 1
   /** A named family of actions: every payment, receipt and payment-switch row. */

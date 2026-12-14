@@ -19,6 +19,7 @@ const REMOVED = {
   auditable_type: 'App\\Models\\Application',
   auditable_id: 4242,
   changes: { application_type: 'new', business_id: 7 },
+  removed: true,
   snapshot: {
     id: 4242,
     status: 'draft',
@@ -37,8 +38,27 @@ const ORDINARY = {
   auditable_type: 'App\\Models\\Business',
   auditable_id: 7,
   changes: { from: 'active', to: 'flagged', reason: 'Watch.' },
+  removed: false,
   snapshot: null,
   created_at: '2026-09-27T01:00:00.000000Z',
+}
+
+/*
+ * A suspension keeps the business as it stood (Audit Log 1) and deletes
+ * nothing. Every copy used to read as a removal, so this row was tagged
+ * "Removed" and its copy headed "before it was removed" (manuscript Appendix
+ * 4, TC052, Run 1). The server now says which rows are removals.
+ */
+const SUSPENDED = {
+  id: 9003,
+  action: 'business.status_changed',
+  user: { name: 'Ramon Santos' },
+  auditable_type: 'App\\Models\\Business',
+  auditable_id: 8,
+  changes: { from: 'active', to: 'suspended', reason: 'Verified complaints from the public' },
+  removed: false,
+  snapshot: { id: 8, name: "Nena's Carinderia", status: 'active' },
+  created_at: '2026-09-27T04:00:00.000000Z',
 }
 
 test('the Removed filter asks for removals only and shows the record as it stood', async ({ page }) => {
@@ -95,6 +115,7 @@ test('a row with no subject still renders, with a dash for its target', async ({
     auditable_type: null,
     auditable_id: null,
     changes: { reason: 'bad_signature', order_id: 'FORGED-1' },
+    removed: false,
     snapshot: null,
     created_at: '2026-09-27T03:00:00.000000Z',
   }
@@ -117,6 +138,31 @@ test('a row with no subject still renders, with a dash for its target', async ({
 
   await page.screenshot({
     path: `${process.env.E2E_SCREENSHOT_DIR ?? '/tmp'}/audit-no-subject.png`,
+    fullPage: true,
+  })
+})
+
+test('a suspension that kept the record is not called removed, and its copy is the record before the change', async ({ page }) => {
+  await page.route('**/api/v1/admin/audit-logs**', (route) =>
+    route.fulfill({
+      json: { data: [SUSPENDED, REMOVED], meta: { current_page: 1, last_page: 1, per_page: 25, total: 2 } },
+    }),
+  )
+
+  await page.goto('/admin/audit-logs')
+  const suspension = page.getByRole('row').filter({ hasText: 'Business #8' })
+  await expect(suspension).toContainText('Before this change')
+  await expect(suspension).not.toContainText('Removed')
+  // The real deletion beside it keeps its tag.
+  await expect(page.getByRole('row').filter({ hasText: 'Application #4242' })).toContainText('Removed')
+
+  await suspension.getByRole('button', { name: 'Details for business.status_changed on Business #8' }).click()
+  await expect(page.getByText('The record as it stood before this change')).toBeVisible()
+  await expect(page.getByText('The record as it stood before it was removed')).toHaveCount(0)
+  await expect(page.getByText('Verified complaints from the public')).toBeVisible()
+
+  await page.screenshot({
+    path: `${process.env.E2E_SCREENSHOT_DIR ?? '/tmp'}/audit-before-change.png`,
     fullPage: true,
   })
 })

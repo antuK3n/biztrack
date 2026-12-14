@@ -8,12 +8,15 @@ use App\Models\DocumentType;
 use App\Models\PermitType;
 use App\Models\User;
 use App\Models\WizardDraft;
+use App\Support\Audit;
+use Illuminate\Support\Facades\File;
 
 /*
  * Audit Log 1 — keep removed records (Ken's checklist, 27 September 2026).
  *
  * Every delete or retire copies the record, as it stood, into the audit row's
- * `snapshot`, and the super admin's audit screen can ask for "Removed" only.
+ * `snapshot`, and the super admin's audit screen can ask for "Removed" only:
+ * the deletions, which a retire is not (see the TC052 section below).
  * Before this a removal wrote an action name and at most a couple of fields —
  * `document.removed` carried nothing — so what was deleted had no answer once
  * the row was gone.
@@ -224,4 +227,116 @@ it('lets the audit screen ask for removals only, and hands back the snapshot', f
     // The unfiltered trail still carries it.
     $all = test()->getJson('/api/v1/admin/audit-logs?per_page=200')->assertOk()->json('data');
     expect(collect($all)->contains(fn ($r) => $r['action'] === 'business.status_changed' && $r['snapshot'] === null))->toBeTrue();
+});
+
+/*
+ * -- "Removed" is decided by the action, not by the copy ---------------------
+ *
+ * Manuscript Appendix 4, TC052, Run 1 (14 December 2026): the super admin's
+ * Audit Logs tagged a business suspension, the permit suspensions it caused
+ * and an account deactivation "Removed", and showed each record under "The
+ * record as it stood before it was removed". Nothing had been deleted. Those
+ * changes keep a copy of the record as it stood on purpose (Audit Log 1), and
+ * the screen and the "Removed" filter both read any copy as a deletion.
+ *
+ * A row is a removal when its action deleted the record (Audit::REMOVALS).
+ * Every other copy is the record as it stood before that change.
+ */
+function suspendABusinessAndDeactivateAnOfficer(): array
+{
+    $business = Business::where('status', 'active')
+        ->whereHas('permits', fn ($q) => $q->where('status', 'active'))
+        ->firstOrFail();
+    test()->withHeaders(authAs('admin@biztrack.local'))
+        ->postJson("/api/v1/admin/businesses/{$business->id}/status", [
+            'status' => 'suspended',
+            'reason' => 'Verified complaints from the public',
+        ])->assertOk();
+
+    $officer = User::where('email', 'fire@biztrack.local')->firstOrFail();
+    test()->withHeaders(authAs('admin@biztrack.local'))
+        ->postJson("/api/v1/admin/users/{$officer->id}/toggle-active")->assertOk();
+
+    return [$business, $officer];
+}
+
+it('lists only real deletions under Removed, not the suspensions and deactivations that keep a copy', function () {
+    $app = ownersDraft();
+    test()->withHeaders(authAs('owner@biztrack.local'))
+        ->deleteJson("/api/v1/applications/{$app->id}")->assertOk();
+
+    suspendABusinessAndDeactivateAnOfficer();
+
+    // Each change did keep its copy: that copy is what was mistaken for a removal.
+    foreach (['business.status_changed', 'permit.suspended', 'user.toggle_active'] as $action) {
+        expect(AuditLog::where('action', $action)->whereNotNull('snapshot')->exists())->toBeTrue();
+    }
+
+    $actions = collect(test()->withHeaders(authAs('admin@biztrack.local'))
+        ->getJson('/api/v1/admin/audit-logs?removed=1&per_page=200')
+        ->assertOk()
+        ->json('data'))->pluck('action')->unique()->values();
+
+    expect($actions->all())->toContain('application.draft_deleted')
+        ->not->toContain('business.status_changed')
+        ->not->toContain('permit.suspended')
+        ->not->toContain('user.toggle_active');
+    expect($actions->diff(Audit::REMOVALS)->all())->toBe([]);
+});
+
+it('tells the screen which rows are removals, and hands back the before-copy of a change', function () {
+    $app = ownersDraft();
+    test()->withHeaders(authAs('owner@biztrack.local'))
+        ->deleteJson("/api/v1/applications/{$app->id}")->assertOk();
+
+    [$business, $officer] = suspendABusinessAndDeactivateAnOfficer();
+
+    $rows = collect(test()->withHeaders(authAs('admin@biztrack.local'))
+        ->getJson('/api/v1/admin/audit-logs?per_page=200')
+        ->assertOk()
+        ->json('data'));
+    $row = fn (string $action, string $type, int $id) => $rows->first(
+        fn ($r) => $r['action'] === $action && $r['auditable_type'] === $type && $r['auditable_id'] === $id,
+    );
+
+    $deleted = $row('application.draft_deleted', Application::class, $app->id);
+    expect($deleted['removed'])->toBeTrue()
+        ->and($deleted['snapshot']['id'])->toBe($app->id);
+
+    // The suspension: not a removal, its copy is the business before it, and
+    // its details say what changed.
+    $suspension = $row('business.status_changed', Business::class, $business->id);
+    expect($suspension['removed'])->toBeFalse()
+        ->and($suspension['snapshot']['status'])->toBe('active')
+        ->and($suspension['changes'])->toMatchArray([
+            'from' => 'active',
+            'to' => 'suspended',
+            'reason' => 'Verified complaints from the public',
+        ]);
+
+    $permits = $rows->where('action', 'permit.suspended');
+    expect($permits)->not->toBeEmpty();
+    foreach ($permits as $permit) {
+        expect($permit['removed'])->toBeFalse()
+            ->and($permit['snapshot']['status'])->toBe('active');
+    }
+
+    $deactivation = $row('user.toggle_active', User::class, $officer->id);
+    expect($deactivation['removed'])->toBeFalse()
+        ->and($deactivation['snapshot']['is_active'])->toBeTrue()
+        ->and($deactivation['changes']['is_active'])->toBeFalse();
+});
+
+/*
+ * The list is kept by hand, so a deletion added later through Audit::removed()
+ * under a new action key would keep its copy and never be listed. Read off the
+ * source rather than trusted. Equality, not inclusion, so a retire or
+ * suspension added to the list by mistake fails here too.
+ */
+it('counts as removals exactly the actions written through Audit::removed()', function () {
+    $written = collect(File::allFiles(app_path()))
+        ->flatMap(fn ($file) => preg_match_all("/Audit::removed\(\s*'([a-z_.]+)'/", $file->getContents(), $m) ? $m[1] : [])
+        ->unique()->sort()->values()->all();
+
+    expect($written)->toBe(collect(Audit::REMOVALS)->sort()->values()->all());
 });

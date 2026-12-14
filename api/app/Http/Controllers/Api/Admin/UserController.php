@@ -849,7 +849,9 @@ class UserController extends Controller
          * Deactivating retires the account, so the audit row carries the
          * account as it stood — with its roles — before the switch (Audit Log
          * 1). Taken first: after the update it would record the retired state.
-         * Reactivation is not a removal and keeps its plain row.
+         * It is not a deletion, so the audit screen shows it as the account
+         * before this change, not as removed (Audit::REMOVALS). Reactivation
+         * takes nothing out of use and keeps its plain row.
          */
         $snapshot = $deactivating ? Audit::snapshot($user, ['roles']) : null;
         if ($deactivating) {

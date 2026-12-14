@@ -60,22 +60,30 @@ function fieldText(value: unknown): string {
 }
 
 /*
- * The removed record, one field per row (Audit Log 1).
+ * The record as it stood before the action, one field per row (Audit Log 1).
  *
  * A key/value table rather than the raw JSON the Changes panel shows, because
- * this is the one place the record still exists and the super admin reads it
- * to answer "what exactly was deleted" — forty columns of minified JSON is not
- * an answer. Child rows (a draft's documents, a business's address) have
- * their own shape, so they stay as indented JSON under their own heading.
+ * for a deletion this is the one place the record still exists and the super
+ * admin reads it to answer "what exactly was deleted" — forty columns of
+ * minified JSON is not an answer. Child rows (a draft's documents, a
+ * business's address) have their own shape, so they stay as indented JSON
+ * under their own heading.
+ *
+ * Headed by what the action was. A suspension, a revocation or a
+ * deactivation keeps a copy too, and every copy used to be headed "before it
+ * was removed", so a suspended business read as deleted (manuscript Appendix
+ * 4, TC052). Their copy is the record before that change.
  */
-function SnapshotView({ snapshot }: { snapshot: Record<string, unknown> }) {
+function SnapshotView({ snapshot, removed }: { snapshot: Record<string, unknown>; removed: boolean }) {
   const entries = Object.entries(snapshot)
   const fields = entries.filter(([, v]) => v === null || typeof v !== 'object')
   const children = entries.filter(([, v]) => v !== null && typeof v === 'object')
 
   return (
     <div className="space-y-3">
-      <p className="text-sm font-semibold text-ink">The record as it stood before it was removed</p>
+      <p className="text-sm font-semibold text-ink">
+        {removed ? 'The record as it stood before it was removed' : 'The record as it stood before this change'}
+      </p>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-1 rounded-md border border-line bg-white p-3 text-xs sm:grid-cols-2">
         {fields.map(([key, value]) => (
           <div key={key} className="flex min-w-0 gap-2 border-b border-line/60 py-1 last:border-b-0">
@@ -210,9 +218,18 @@ function Receipt({ receipt }: { receipt: AuditReceipt }) {
 
 function LogRow({ log }: { log: AuditLog }) {
   const [open, setOpen] = useState(false)
-  const removed = log.snapshot !== null && typeof log.snapshot === 'object'
+  /*
+   * "Removed" is the server's word, decided by the action (Audit::REMOVALS),
+   * the same rule as the Removed filter. It used to be read off the copy, and
+   * suspensions and deactivations keep one too, so they were tagged Removed
+   * though nothing was deleted (manuscript Appendix 4, TC052).
+   */
+  const removed = log.removed
+  const snapshot = log.snapshot !== null && typeof log.snapshot === 'object' ? log.snapshot : null
+  // "View record" only where a deleted record was kept: an older removal row may have no copy.
+  const viewsRecord = removed && snapshot !== null
   const receipts = log.receipts ?? []
-  const canExpand = hasChanges(log.changes) || removed || receipts.length > 0
+  const canExpand = hasChanges(log.changes) || snapshot !== null || receipts.length > 0
   /*
    * Some rows are about nothing in the register — a KwikPay callback refused
    * for its signature, a gateway switched — and carry no subject. They read
@@ -230,8 +247,18 @@ function LogRow({ log }: { log: AuditLog }) {
           <StatusChip tone={actionTone(log.action)} className="tnum">
             {actionLabel(log.action)}
           </StatusChip>
-          {/* Said in words as well as by the chip's tone (Never Color Alone). */}
-          {removed && <span className="ml-2 text-xs font-semibold text-ink-secondary">Removed</span>}
+          {/*
+            Said in words as well as by the chip's tone (Never Color Alone). A
+            change that kept the record as it stood says so instead.
+          */}
+          {removed ? (
+            <span className="ml-2 whitespace-nowrap text-xs font-semibold text-ink-secondary">Removed</span>
+          ) : (
+            snapshot !== null && (
+              // Kept whole: beside a long action key it wraps as one phrase, not mid-way.
+              <span className="ml-2 whitespace-nowrap text-xs font-semibold text-ink-secondary">Before this change</span>
+            )
+          )}
         </td>
         {/*
           "System" was asserted for every entry the trail carries no actor for —
@@ -249,10 +276,10 @@ function LogRow({ log }: { log: AuditLog }) {
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
-              aria-label={`${removed ? 'Removed record' : 'Details'} for ${actionLabel(log.action)}${target !== null ? ` on ${target}` : ''}`}
+              aria-label={`${viewsRecord ? 'Removed record' : 'Details'} for ${actionLabel(log.action)}${target !== null ? ` on ${target}` : ''}`}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-royal transition-colors duration-150 hover:bg-royal-tint"
             >
-              {removed ? 'View record' : 'Details'}
+              {viewsRecord ? 'View record' : 'Details'}
               <ChevronRightIcon size={15} className={`transition-transform duration-150 ${open ? 'rotate-90' : ''}`} />
             </button>
           ) : (
@@ -276,7 +303,7 @@ function LogRow({ log }: { log: AuditLog }) {
                 ))}
               </ul>
             )}
-            {removed && <SnapshotView snapshot={log.snapshot as Record<string, unknown>} />}
+            {snapshot !== null && <SnapshotView snapshot={snapshot} removed={removed} />}
           </td>
         </tr>
       )}
@@ -340,7 +367,7 @@ export function AuditLogsPage() {
           <EmptyState
             icon={AuditIcon}
             title="Nothing has been removed"
-            description="Deleted drafts and documents, deactivated accounts, and suspended or blacklisted records will appear here, each with a copy of what was removed."
+            description="Deleted drafts and documents will appear here, each with a copy of what was removed."
           />
         ) : (
           <EmptyState
