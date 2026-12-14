@@ -42,6 +42,13 @@ export const OPERATION_LABELS = {
   delivery_vehicles_other: '4b. No. of Other Delivery Units',
   economic_organization: '5. Economic Organization',
   capital_investment: '6. Capital Investment (₱)',
+  /*
+   * Not on MCG-BPLO-FO-001 either: asked under "Has a signboard or
+   * billboard", which sits below item 8, while that box is ticked. It prices
+   * the signage fee (Sec. 3Z.01(1)). Unnumbered, so the still-needed line
+   * lists it after the numbered items, where it is on the page.
+   */
+  sign_billboard_sqm: 'Signboard area (sq. m.)',
 } as const
 
 /**

@@ -45,6 +45,7 @@ import {
   CorrectionAnswer,
   type OfficeFormCode,
 } from '../applicant/OfficeFormStep'
+import { OPERATION_LABELS } from '../applicant/formLabels'
 import { MAIN_FORM_RETURN_TARGETS, mainFormTargetLabel } from '../../lib/returnTargets'
 import {
   TONE_CLASSES,
@@ -7250,6 +7251,18 @@ function ReviewSheet({ onApproved }: { onApproved: () => void }) {
                         label="Which of these apply to the business"
                         value={feeFlags.map((flag) => humanizeKey(flag)).join(', ')}
                         className="sm:col-span-2"
+                      />
+                    )}
+                    {/*
+                      The area the signage fee is priced on (Sec. 3Z.01(1)),
+                      printed as the business area is. Absent on a filing
+                      ticked before the wizard asked it, which bills no
+                      signage line; nothing is drawn for one.
+                    */}
+                    {feeFlags.includes('has_signage') && feeProfile?.sign_billboard_sqm != null && (
+                      <Field
+                        label={OPERATION_LABELS.sign_billboard_sqm}
+                        value={`${feeProfile.sign_billboard_sqm} sqm`}
                       />
                     )}
                   </div>

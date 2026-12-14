@@ -819,6 +819,12 @@ export interface FeeProfile {
   stall_count?: number
   delivery_vehicles_motorized?: number
   delivery_vehicles_other?: number
+  /**
+   * "Signboard area (sq. m.)", sent while `has_signage` is ticked: the basis
+   * of the signage fee, ₱25 per sq. m. or fraction (Sec. 3Z.01(1)). Absent on
+   * filings ticked before 14 December 2026, which bill no signage line.
+   */
+  sign_billboard_sqm?: number
   business_structure?: BusinessStructure
   goods_class?: 'flammables' | 'chemicals' | 'dry_goods' | 'perishables'
   office_location?: 'within' | 'outside'

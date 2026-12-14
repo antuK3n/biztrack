@@ -57,6 +57,9 @@ the extract's Appendix A treatment.
 - `fixed`: `amount`.
 - `percentage`: `rate` × basis value.
 - `per_unit`: `unit_amount` × unit count (`unit_key` names the profile field).
+  With `round_up: true` a part of a unit counts as a whole one before it is
+  multiplied: the ordinance's "per sq.m. or fraction thereof" (Sec. 3Z.01
+  items 1 and 2 and the neon rider), so a 2.5 sq. m. sign pays for 3.
 - `brackets`: rows `{min, max, amount}`; `max: null` = open top; basis value
   selects the row (min inclusive, max exclusive).
 - `brackets_excess`: `brackets` rows for the fixed range plus
@@ -73,6 +76,8 @@ flattened into one rule per cell with the distinguishing facts as
 `gross_sales` (preceding year, renewal), `capitalization` (new),
 `floor_area_sqm`, `employees`, `storeys`, `doors`, `rooms`, `beds`,
 `stall_count`, `delivery_vehicles_motorized`, `delivery_vehicles_other`,
+`sign_billboard_sqm` (asked as "Signboard area (sq. m.)" when
+`has_signage` is ticked),
 `goods_class` (flammables|chemicals|dry_goods|perishables),
 `office_location` / `warehouse_location` / `factory_location`
 (within|outside), `property_use` (residential|non_residential — lessor

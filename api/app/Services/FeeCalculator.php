@@ -354,6 +354,17 @@ class FeeCalculator
         $c = $rule->computation;
         $basis = $this->basisValue($rule, $profile, $line);
 
+        /*
+         * "Per sq.m. or fraction thereof" (Sec. 3Z.01 items 1 and 2, and the
+         * neon rider): a part of a unit is billed as a whole one, so a 2.5
+         * sq. m. signboard pays for 3. Only where the rule says so with
+         * `round_up` — every other per-unit rule multiplies the figure as
+         * given, as it always has.
+         */
+        if ($basis !== null && $c['type'] === 'per_unit' && ($c['round_up'] ?? false) === true) {
+            $basis = ceil($basis);
+        }
+
         $amount = match ($c['type']) {
             'fixed' => (float) $c['amount'],
             'percentage' => $basis === null ? null : (float) $c['rate'] * $basis,
