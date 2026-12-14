@@ -5641,6 +5641,15 @@ export function ApplyWizard() {
           label: 'Which of these apply to your business',
           value: feeDraft.flags.length === 0 ? 'None' : `${feeDraft.flags.length} selected`,
         },
+        // Asked under the signboard tick, and only while it is ticked.
+        ...(feeDraft.flags.includes('has_signage')
+          ? [
+              {
+                label: OPERATION_LABELS.sign_billboard_sqm,
+                value: feeDraft.sign_billboard_sqm,
+              },
+            ]
+          : []),
       ],
       documents,
     }

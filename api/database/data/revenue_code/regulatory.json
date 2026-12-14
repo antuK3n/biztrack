@@ -2046,7 +2046,8 @@
     "computation": {
       "type": "per_unit",
       "unit_amount": 25.0,
-      "unit_key": "sign_billboard_sqm"
+      "unit_key": "sign_billboard_sqm",
+      "round_up": true
     },
     "cap": null,
     "notes": "Paid to the City Treasurer before the advertisement is displayed or distributed; renewable on or before January 20 (Sec. 3Z.02). Per-contract transactions: paid five days before display/distribution.",
@@ -2071,7 +2072,8 @@
     "computation": {
       "type": "per_unit",
       "unit_amount": 25.0,
-      "unit_key": "sign_placard_sqm"
+      "unit_key": "sign_placard_sqm",
+      "round_up": true
     },
     "cap": null,
     "notes": "Paid to the City Treasurer before the advertisement is displayed or distributed; renewable on or before January 20 (Sec. 3Z.02). Per-contract transactions: paid five days before display/distribution.",
@@ -2144,7 +2146,8 @@
     "computation": {
       "type": "per_unit",
       "unit_amount": 30.0,
-      "unit_key": "sign_neon_sqm"
+      "unit_key": "sign_neon_sqm",
+      "round_up": true
     },
     "cap": null,
     "notes": "Printed between items 4 and 5 as an unnumbered rider to items 1 and 2. Paid to the City Treasurer before the advertisement is displayed or distributed; renewable on or before January 20 (Sec. 3Z.02). Per-contract transactions: paid five days before display/distribution.",

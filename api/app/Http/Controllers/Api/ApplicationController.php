@@ -1645,6 +1645,17 @@ class ApplicationController extends Controller
             'fee_profile.gross_sales' => $money,
             'fee_profile.capitalization' => $money,
             'fee_profile.floor_area_sqm' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            /*
+             * "Signboard area (sq. m.)", asked under "Has a signboard or
+             * billboard" since 14 December 2026 (manuscript TC013). It is the
+             * basis `permit.sign_billboard` prices at ₱25 per sq. m. or
+             * fraction (Sec. 3Z.01(1)). Without a rule here the key was not
+             * merely unchecked but DROPPED — only validated keys are stored —
+             * so the tick could never reach a fee. Bounded as the business
+             * area is; nullable like it, because drafts autosave half-typed and
+             * the wizard is what requires it once the box is ticked.
+             */
+            'fee_profile.sign_billboard_sqm' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'fee_profile.employees' => $count,
             // Unified form asks how many of those live in the city — which can
             // never be more than the headcount it is a subset of.

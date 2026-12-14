@@ -72,6 +72,15 @@ export interface FeeProfileDraft {
   occupancy_group: string
   construction_cost: string
   stall_count: string
+  /**
+   * "Signboard area (sq. m.)", asked under "Has a signboard or billboard" and
+   * only while it is ticked. It is the basis `permit.sign_billboard` prices,
+   * ₱25 per sq. m. or fraction (Revenue Code Sec. 3Z.01(1)); the tick alone
+   * priced nothing, because the rule had no area to multiply (manuscript
+   * TC013, 14 December 2026). Kept on the draft when the box is unticked, so
+   * ticking it again brings the answer back; sent only while it is ticked.
+   */
+  sign_billboard_sqm: string
   flags: string[]
   no_gross_sales: boolean
 }
@@ -90,6 +99,7 @@ export const EMPTY_FEE_PROFILE: FeeProfileDraft = {
   occupancy_group: '',
   construction_cost: '',
   stall_count: '',
+  sign_billboard_sqm: '',
   flags: [],
   no_gross_sales: false,
 }
@@ -682,6 +692,27 @@ export function feeProfileIssues(
         }),
       )
     }
+    /*
+     * The signboard's area, required once "Has a signboard or billboard" is
+     * ticked, because the tick promises the signage fee and the area is the
+     * only thing that fee is priced on (Sec. 3Z.01(1), per sq. m. or
+     * fraction). Checked as the business area is: a positive number of
+     * square metres under the same ceiling.
+     */
+    if (draft.flags.includes('has_signage')) {
+      push(
+        numericIssue({
+          key: 'sign_billboard_sqm',
+          label: OPERATION_LABELS.sign_billboard_sqm,
+          value: draft.sign_billboard_sqm,
+          required: true,
+          blankMessage: 'Enter the area of your signboard in square metres.',
+          positive: true,
+          max: MAX_FLOOR_AREA,
+          maxMessage: 'Enter the signboard area in square metres, not square centimetres.',
+        }),
+      )
+    }
   }
 
   if (has('OCCUPANCY')) {
@@ -850,6 +881,10 @@ export function buildFeeProfile(
           employees_in_lgu: toInt(draft.employees_in_lgu),
           delivery_vehicles_motorized: toInt(draft.delivery_vehicles_motorized),
           delivery_vehicles_other: toInt(draft.delivery_vehicles_other),
+          // Only while the box is ticked: an unticked sign has no area to bill.
+          ...(draft.flags.includes('has_signage')
+            ? { sign_billboard_sqm: toNumber(draft.sign_billboard_sqm) }
+            : {}),
         }
       : {}),
     ...(has('OCCUPANCY')
@@ -917,6 +952,8 @@ export function feeProfileToDraft(
     occupancy_group: profile.occupancy_group ?? '',
     construction_cost: money(profile.construction_cost),
     stall_count: str(profile.stall_count),
+    // Blank on a filing ticked before the area was asked: it is asked again.
+    sign_billboard_sqm: str(profile.sign_billboard_sqm),
     flags: flags.filter((f) => f !== 'no_gross_sales_declared'),
     no_gross_sales: flags.includes('no_gross_sales_declared'),
   }
@@ -2099,6 +2136,31 @@ export function FeeProfileStep({
               ))}
             </div>
           </div>
+          {/*
+            ── The signboard's area, under the tick that asks for it ──────────
+
+            The tick says it adds the signage fee, and the fee is ₱25 per
+            sq. m. or fraction of the sign (Sec. 3Z.01(1)), so the tick alone
+            could not price it: no screen asked the area, and the Tax Order
+            came out without the line (manuscript TC013, 14 December 2026).
+            Shown only while the box is ticked, required then, and the
+            section grid's `short` cell, as an area is a few digits.
+          */}
+          {value.flags.includes('has_signage') && (
+            <div className={`${formGridCls} mt-3`}>
+              <NumberField
+                className={formCell.short}
+                box="w-full"
+                label={OPERATION_LABELS.sign_billboard_sqm}
+                required
+                kind="area"
+                value={value.sign_billboard_sqm}
+                onChange={(next) => set('sign_billboard_sqm', next)}
+                onBlur={() => touch('sign_billboard_sqm')}
+                error={errorFor('sign_billboard_sqm', value.sign_billboard_sqm)}
+              />
+            </div>
+          )}
         </section>
       )}
 
