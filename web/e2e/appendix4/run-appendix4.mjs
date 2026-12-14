@@ -1535,6 +1535,14 @@ tc('TC048', { how: SCRIPTED }, async () => {
   return `Dialog "${said}"; then "${toast}" (row "${row}"); her open session was sent to ${sent} and sign-in shows "${a}".`
 })
 
+// TC049 and TC050, step 2: the manuscript clicks "Review this change". Builds
+// from 7f7c32b9 (5 Oct 2026) until the review step was restored have only
+// "Save status", which writes at once; the run then records that.
+async function reviewOrSave(d) {
+  const review = d.getByRole('button', { name: 'Review this change' })
+  await ((await review.count()) ? review : d.getByRole('button', { name: 'Save status' })).click()
+}
+
 tc('TC049', { how: SCRIPTED }, async () => {
   const p = await P('admin')
   await go(p, '/admin/owners', 2000)
@@ -1544,11 +1552,14 @@ tc('TC049', { how: SCRIPTED }, async () => {
   const first = flat(await d.innerText())
   await d.locator('textarea').fill('Falsified / misrepresented documents')
   await shot(p, 'dialog')
-  await d.getByRole('button', { name: 'Save status' }).click()
+  await reviewOrSave(d)
   await p.waitForTimeout(1500)
   const second = await dialogs(p)
   const confirmStep = /Blacklist|barred|Are you sure|Review/i.test(second) && second !== first
-  if (confirmStep) await confirmIfAsked(p, /Blacklist|Yes|Confirm/)
+  if (confirmStep) {
+    await shot(p, 'confirm')
+    await confirmIfAsked(p, /Blacklist|Yes|Confirm/)
+  }
   await settle(p, 1500)
   const row = flat(await p.locator('tr', { hasText: 'Juan Ramos' }).innerText())
   await shot(p, 'list')
@@ -1575,11 +1586,14 @@ tc('TC050', { how: SCRIPTED }, async () => {
   await p.waitForTimeout(400)
   const first = flat(await d.innerText())
   await shot(p, 'dialog')
-  await d.getByRole('button', { name: 'Save status' }).click()
+  await reviewOrSave(d)
   await p.waitForTimeout(1500)
   const second = await dialogs(p)
   const confirmStep = second && second !== first
-  if (confirmStep) await confirmIfAsked(p, /Suspend|Yes|Confirm/)
+  if (confirmStep) {
+    await shot(p, 'confirm')
+    await confirmIfAsked(p, /Suspend|Yes|Confirm/)
+  }
   await settle(p, 1500)
   await p.getByRole('button', { name: "Status history of Nena's Carinderia" }).click()
   await p.waitForTimeout(1500)

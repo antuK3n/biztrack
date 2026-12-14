@@ -23,13 +23,15 @@ test.describe('Business Owner Status, against the stack', () => {
     await page.getByRole('button', { name: 'Active', exact: true }).click()
     const row = page.locator('tbody tr').first()
     await expect(row, 'no active owner on this register').toBeVisible({ timeout: 30_000 })
-    const name = (await row.locator('td').first().locator('span').first().innerText()).trim()
+    // The name is a link to the owner's profile (ed5daca8); the first span is the email.
+    const name = (await row.locator('td').first().getByRole('link').first().innerText()).trim()
 
     // Blacklist.
     await row.getByRole('button', { name: `Change the status of ${name}` }).click()
     let dialog = page.getByRole('dialog')
     await dialog.getByRole('textbox', { name: 'Reason' }).fill('E2E check — blacklisting.')
-    await dialog.getByRole('button', { name: 'Save status' }).click()
+    await dialog.getByRole('button', { name: 'Review this change' }).click()
+    await dialog.getByRole('button', { name: 'Blacklist this owner' }).click()
     await expect(dialog).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Blacklisted', exact: true }).click()
@@ -41,7 +43,8 @@ test.describe('Business Owner Status, against the stack', () => {
     const toggle = barred.getByRole('button', { name: /\d+ businesses/ })
     if (await toggle.count()) await toggle.click()
     await expect(barred).toContainText('Suspended')
-    await barred.getByRole('button', { name: /^Change the status of / }).nth(1).click()
+    // A business's button, in its list item; the owner's own is in the Actions column.
+    await barred.locator('li').first().getByRole('button', { name: /^Change the status of / }).click()
     await expect(page.getByRole('dialog', { name: 'The owner is blacklisted' })).toBeVisible()
     await page.getByRole('dialog').getByRole('button', { name: 'OK' }).click()
 
@@ -49,7 +52,8 @@ test.describe('Business Owner Status, against the stack', () => {
     await barred.getByRole('button', { name: `Change the status of ${name}` }).click()
     dialog = page.getByRole('dialog')
     await dialog.getByRole('textbox', { name: 'Reason' }).fill('E2E check — reinstated.')
-    await dialog.getByRole('button', { name: 'Save status' }).click()
+    await dialog.getByRole('button', { name: 'Review this change' }).click()
+    await dialog.getByRole('button', { name: 'Restore to active' }).click()
     await expect(dialog).toHaveCount(0)
 
     await page.getByRole('button', { name: 'All', exact: true }).click()

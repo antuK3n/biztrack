@@ -465,7 +465,13 @@ test.describe('Business Owner Status', () => {
     await expect(page.locator('tbody tr', { hasText: 'Ana Cruz' })).toContainText('RxCare Pharmacy')
   })
 
-  test('offers the owner only Active or Blacklisted, with a reason', async ({ page }) => {
+  test('blacklisting an owner is reviewed first, and only "Blacklist this owner" writes it', async ({ page }) => {
+    /*
+     * The review step went missing in the one-row-per-owner rework (7f7c32b9,
+     * 5 October 2026) and "Save status" barred the owner on one press. It was
+     * put in on 28 September (e74388d4) because the client asked for a
+     * confirmation on every major decision, and Appendix 4 TC049 expects it.
+     */
     let sent: unknown = null
     await page.route('**/api/v1/admin/owners/*/status', async (route) => {
       sent = route.request().postDataJSON()
@@ -476,12 +482,51 @@ test.describe('Business Owner Status', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('Blacklisted')
     await expect(dialog).toContainText('suspended at once')
-    const save = dialog.getByRole('button', { name: 'Save status' })
-    await expect(save).toHaveAttribute('aria-disabled', 'true')
+    const review = dialog.getByRole('button', { name: 'Review this change' })
+    await expect(review).toHaveAttribute('aria-disabled', 'true')
     await dialog.getByRole('textbox', { name: 'Reason' }).fill('Falsified documents.')
-    await save.click()
+    await review.click()
+
+    // The question names the person, and says the bar reaches all they hold.
+    await expect(page.getByRole('dialog', { name: 'Blacklist Ana Cruz?' })).toBeVisible()
+    await expect(dialog).toContainText('Ana Cruz moves from Active to Blacklisted.')
+    await expect(dialog).toContainText(/The OWNER is barred, not just this business/)
+    await expect(dialog).toContainText('Falsified documents.')
+    expect(sent, 'reviewing must not write').toBeNull()
+
+    // Back returns to the form with the reason still typed.
+    await dialog.getByRole('button', { name: 'Back' }).click()
+    await expect(dialog.getByRole('textbox', { name: 'Reason' })).toHaveValue('Falsified documents.')
+    expect(sent, 'going back must not write').toBeNull()
+
+    await dialog.getByRole('button', { name: 'Review this change' }).click()
+    await dialog.getByRole('button', { name: 'Blacklist this owner' }).click()
     await expect(dialog).toHaveCount(0)
     expect(sent).toEqual({ status: 'blacklisted', reason: 'Falsified documents.' })
+  })
+
+  test('suspending a business is reviewed first, and only "Suspend this business" writes it', async ({ page }) => {
+    // Appendix 4 TC050: the confirmation explains the effect before the change.
+    let sent: unknown = null
+    await page.route('**/api/v1/admin/businesses/*/status', async (route) => {
+      sent = route.request().postDataJSON()
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { id: 21, status: 'suspended', status_label: 'Suspended' } }) })
+    })
+
+    await page.getByRole('button', { name: 'Change the status of RxCare Pharmacy' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('radio', { name: /Suspended/ }).check()
+    await dialog.getByRole('textbox', { name: 'Reason' }).fill('Verified complaints from the public')
+    await dialog.getByRole('button', { name: 'Review this change' }).click()
+
+    await expect(page.getByRole('dialog', { name: 'Suspend RxCare Pharmacy?' })).toBeVisible()
+    await expect(dialog).toContainText('RxCare Pharmacy moves from Active to Suspended.')
+    await expect(dialog).toContainText('the QR check at the counter will read them as not valid')
+    expect(sent, 'reviewing must not write').toBeNull()
+
+    await dialog.getByRole('button', { name: 'Suspend this business' }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(sent).toEqual({ status: 'suspended', reason: 'Verified complaints from the public' })
   })
 
   test('locks a blacklisted owner’s businesses behind a modal', async ({ page }) => {
@@ -490,6 +535,6 @@ test.describe('Business Owner Status', () => {
     await row.getByRole('button', { name: 'Change the status of Reyes Hardware' }).click()
     const dialog = page.getByRole('dialog', { name: 'The owner is blacklisted' })
     await expect(dialog).toBeVisible()
-    await expect(dialog).not.toContainText('Save status')
+    await expect(dialog).not.toContainText('Review this change')
   })
 })
